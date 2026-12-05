@@ -65,7 +65,7 @@ CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
 INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY")
 
 EZSTREAM_SCHEDULER_DIR = os.path.join(BASE_DIR, "uploads", "scheduler")
-EZSTREAM_HOST = "stream.introtorhythm.com"
+EZSTREAM_HOST = os.getenv("EZSTREAM_HOST", "127.0.0.1")
 EZSTREAM_PORT = 8000
 EZSTREAM_PASSWORD = os.getenv("EZSTREAM_PASSWORD")
 EZSTREAM_MOUNTPOINT = "/scheduler"
