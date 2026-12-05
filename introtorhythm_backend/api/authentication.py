@@ -1,28 +1,33 @@
+import secrets
+
 from django.conf import settings
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
-import secrets
 
 
 class InternalService:
     """
-    Simple class used to adhere to DRF's policies when handing authentication from within a decorator on a function-based view.
+    Lightweight authenticated principal representing an internal service.
     """
     is_authenticated = True
 
 
 class InternalAPIKeyAuthentication(BaseAuthentication):
     """
-    Auth class used within a decorator to ensure a valid X-API-Key is present in the request's headers.
+    Authenticates internal requests using the X-API-Key header.
     """
+
     def authenticate(self, request):
-        api_key = request.headers.get("X-API-Key")
+        api_key = request.headers.get("X-API-Key") or ""
+        expected_key = getattr(settings, "INTERNAL_API_KEY", "") or ""
+
+        if not api_key or not expected_key:
+            raise AuthenticationFailed("Invalid API key.")
 
         if not secrets.compare_digest(
-            api_key or "",
-            settings.INTERNAL_API_KEY,
+            api_key.encode("utf-8"),
+            expected_key.encode("utf-8"),
         ):
             raise AuthenticationFailed("Invalid API key.")
 
-        # Mark request as authenticated by returning a lightweight service principal.
         return (InternalService(), None)
