@@ -118,7 +118,15 @@ class ContentEndpointTests(TestCase):
             response = self.client.get(reverse("get_content"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data, {"marqueeText": " | ", "about": None})
+        self.assertEqual(response.data,
+            {
+                "marqueeText": " | ",
+                "about": None,
+                "streamUrl": None,
+                "callInNumber": None,
+                "contactEmail": None,
+            },
+        )
 
 
 @override_settings(INTERNAL_API_KEY="test-api-key")

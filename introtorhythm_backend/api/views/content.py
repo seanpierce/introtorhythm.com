@@ -65,7 +65,7 @@ def get_content(request):
         ConnectionsSerializer(connections_obj).data
         if connections_obj
         else None
-    )
+    ) or {}
 
     # Build marquee text string
     marquee_content = build_marquee_content(
@@ -77,9 +77,9 @@ def get_content(request):
     return Response({
         "marqueeText": marquee_content,
         "about": about_data,
-        "streamUrl": connections_data['connection_url'] or None,
-        "callInNumber": connections_data['call_in_number'] or None,
-        "contactEmail": connections_data['contact_email'] or None,
+        "streamUrl": connections_data.get("connection_url") or None,
+        "callInNumber": connections_data.get("call_in_number") or None,
+        "contactEmail": connections_data.get("contact_email") or None,
     })
 
 
