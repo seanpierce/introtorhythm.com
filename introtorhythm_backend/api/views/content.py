@@ -6,9 +6,9 @@ from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from content.models import MarqueeText, About, Connections
-from content.serializers import MarqueeTextSerializer, AboutSerializer, ConnectionsSerializer
-from schedule.models import Show
+from apps.content.models import MarqueeText, About, Connections
+from apps.content.serializers import MarqueeTextSerializer, AboutSerializer, ConnectionsSerializer
+from apps.schedule.models import Show
 
 PACIFIC = pytz.timezone("America/Los_Angeles")
 

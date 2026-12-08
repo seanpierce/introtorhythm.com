@@ -7,7 +7,7 @@ from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.dispatch import receiver
 
-from schedule.helpers import TIMES, DURATION
+from apps.schedule.helpers import TIMES, DURATION
 
 
 uploads = FileSystemStorage(location=settings.BASE_DIR) 

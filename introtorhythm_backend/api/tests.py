@@ -9,8 +9,8 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from content.models import About, MarqueeText
-from schedule.models import Show
+from apps.content.models import About, MarqueeText
+from apps.schedule.models import Show
 
 
 PACIFIC = pytz.timezone("America/Los_Angeles")

@@ -45,8 +45,9 @@ INSTALLED_APPS = [
     'corsheaders',
     'tinymce',
     'api',
-    'schedule',
-    'content',
+    "apps.content",
+    "apps.schedule",
+    "apps.background_streams",
 ]
 
 MIDDLEWARE = [

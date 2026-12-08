@@ -25,7 +25,7 @@ from pathlib import Path
 from django.conf import settings
 from django.utils import timezone
 
-from schedule.models import Show
+from apps.schedule.models import Show
 
 
 SCHEDULER_DIR = Path(settings.EZSTREAM_SCHEDULER_DIR)

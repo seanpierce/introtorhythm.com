@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from schedule.helpers import TIMES
+from apps.schedule.helpers import TIMES
 from .show_filter import ShowFilter
 
 

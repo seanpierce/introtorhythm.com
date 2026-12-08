@@ -1,8 +1,8 @@
 from django.test import TestCase
 
-from content.models import About, MarqueeText
-from content.models.about import About as AboutModel
-from content.models.marquee_text import MarqueeText as MarqueeTextModel
+from apps.content.models import About, MarqueeText
+from apps.content.models.about import About as AboutModel
+from apps.content.models.marquee_text import MarqueeText as MarqueeTextModel
 
 
 class MarqueeTextModelTests(TestCase):

@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from api.authentication import InternalAPIKeyAuthentication
-from schedule.services.ezstream_scheduler import (
+from apps.schedule.services.ezstream_scheduler import (
     cleanup_old_pre_recorded_shows,
     run_pre_recorded_show_scheduler,
 )
