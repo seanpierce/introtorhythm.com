@@ -6,12 +6,19 @@ import subprocess
 import unicodedata
 import xml.etree.ElementTree as ET
 
-
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from django.conf import settings
+from django.utils import timezone
+
+from .locks import processing_lock
+from .status import (
+    default_processing_status,
+    write_processing_status,
+    update_processing_status,
+)
 
 
 AUDIO_EXTENSIONS = {
@@ -69,6 +76,8 @@ def convert_audio_files(background_stream):
 
         total = len(members)
 
+        update_processing_status(total_tracks=total, processed_tracks=0)
+        
         print(f"Found {total} audio files.", flush=True)
 
         try:
@@ -80,15 +89,15 @@ def convert_audio_files(background_stream):
                     extension = Path(original_name).suffix.lower()
                     source = work_dir / f"source{extension}"
 
+                    update_processing_status(current_track=original_name)
+
                     print(f"[{index}/{total}] {original_name}", flush=True)
 
                     # Check space for the next extracted file.
                     free_space = shutil.disk_usage(temp_dir).free
 
                     if free_space < member.file_size + 100 * 1024**2:
-                        raise RuntimeError(
-                            "Insufficient disk space for conversion."
-                        )
+                        raise RuntimeError("Insufficient disk space for conversion.")
 
                     try:
                         # Extract only the current file.
@@ -100,9 +109,15 @@ def convert_audio_files(background_stream):
                         metadata = get_audio_metadata(source)
                         # Generate a unique metadata-based filename.
                         output = generate_audio_filename(audio_dir, metadata, original_name)
+                        
+                        update_processing_status(current_track=output.name)
                         convert_to_mp3(source, output)
                         validate_mp3(output)
+
                         converted_files.append(output)
+
+                        update_processing_status(processed_tracks=len(converted_files))
+
                         print(f"  Converted: {output.name}", flush=True)
 
                     finally:
@@ -117,8 +132,6 @@ def convert_audio_files(background_stream):
             raise
 
     return converted_files
-
-
 def convert_to_mp3(source, output):
     command = [
         "ffmpeg",
@@ -299,7 +312,7 @@ def cleanup_prepared_files():
         (temp_dir / filename).unlink(missing_ok=True)
 
 
-def process_background_stream(background_stream):
+def _process_background_stream(background_stream):
     """
     Prepare an uploaded ZIP archive for background streaming.
 
@@ -325,6 +338,7 @@ def process_background_stream(background_stream):
 
     try:
         converted_files = convert_audio_files(background_stream)
+        update_processing_status(status="finalizing", current_track=None)
         playlist_path = generate_playlist()
         config_path = generate_ezstream_config()
 
@@ -434,3 +448,37 @@ def generate_audio_filename(audio_dir, metadata, original_name):
         counter += 1
 
     return output
+
+
+def process_background_stream(background_stream):
+    with processing_lock():
+        background_stream.refresh_from_db()
+
+        if not background_stream.archive:
+            raise ValueError("No ZIP archive has been uploaded.")
+
+        status = default_processing_status()
+        status.update(status="processing", started_at=timezone.now().isoformat())
+        write_processing_status(status)
+
+        try:
+            result = _process_background_stream(background_stream)
+
+        except BaseException as exc:
+            update_processing_status(
+                status="failed",
+                current_track=None,
+                finished_at=timezone.now().isoformat(),
+                error=str(exc) or type(exc).__name__,
+            )
+
+            raise
+
+        update_processing_status(
+            status="completed",
+            current_track=None,
+            finished_at=timezone.now().isoformat(),
+            error=None,
+        )
+
+        return result
