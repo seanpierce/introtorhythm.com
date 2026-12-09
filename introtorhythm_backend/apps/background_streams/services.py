@@ -1,0 +1,281 @@
+import json
+import os
+import shutil
+import subprocess
+import xml.etree.ElementTree as ET
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from django.conf import settings
+
+
+AUDIO_EXTENSIONS = {
+    ".mp3",
+    ".wav",
+    ".aif",
+    ".aiff",
+    ".flac",
+    ".m4a",
+    ".aac",
+    ".ogg",
+    ".opus",
+    ".wma",
+}
+
+SAMPLE_RATE = 44100
+BITRATE = "128k"
+CHANNELS = 2
+
+
+def convert_audio_files(background_stream):
+    if not background_stream.archive:
+        raise ValueError("No ZIP archive has been uploaded.")
+
+    root = Path(settings.BACKGROUND_STREAM_ROOT)
+    temp_dir = root / "temp"
+    audio_dir = temp_dir / "audio"
+
+    audio_dir.mkdir(parents=True, exist_ok=True)
+
+    converted_files = []
+
+    # Refuse to overwrite a previously prepared playlist.
+    if any(path.name != ".gitkeep" for path in audio_dir.iterdir()):
+        raise RuntimeError(
+            "The temporary audio directory is not empty."
+        )
+
+    with ZipFile(background_stream.archive.path) as archive:
+        members = sorted(
+            [
+                member
+                for member in archive.infolist()
+                if not member.is_dir()
+                and Path(member.filename).suffix.lower()
+                in AUDIO_EXTENSIONS
+                and not any(
+                    part.startswith(".") or part == "__MACOSX"
+                    for part in Path(member.filename).parts
+                )
+            ],
+            key=lambda member: member.filename.casefold(),
+        )
+
+        if not members:
+            raise ValueError("No supported audio files found.")
+
+        total = len(members)
+
+        print(f"Found {total} audio files.", flush=True)
+
+        try:
+            with TemporaryDirectory(dir=temp_dir) as work_dir:
+                work_dir = Path(work_dir)
+
+                for index, member in enumerate(members, start=1):
+                    original_name = Path(member.filename).name
+                    extension = Path(original_name).suffix.lower()
+
+                    source = work_dir / f"source{extension}"
+
+                    output = audio_dir / (
+                        f"{index:04d} - "
+                        f"{Path(original_name).stem}.mp3"
+                    )
+
+                    print(
+                        f"[{index}/{total}] {original_name}",
+                        flush=True,
+                    )
+
+                    # Check space for the next extracted file.
+                    free_space = shutil.disk_usage(temp_dir).free
+
+                    if free_space < member.file_size + 100 * 1024**2:
+                        raise RuntimeError(
+                            "Insufficient disk space for conversion."
+                        )
+
+                    # Extract only the current file.
+                    with archive.open(member) as src:
+                        with source.open("wb") as dst:
+                            shutil.copyfileobj(src, dst)
+
+                    try:
+                        convert_to_mp3(source, output)
+                        validate_mp3(output)
+
+                        converted_files.append(output)
+
+                        print("  Converted successfully.", flush=True)
+
+                    finally:
+                        source.unlink(missing_ok=True)
+
+        except BaseException:
+            # Remove incomplete output from this processing attempt.
+            for path in audio_dir.glob("*.mp3"):
+                path.unlink()
+
+            raise
+
+    return converted_files
+
+
+def convert_to_mp3(source, output):
+    command = [
+        "ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel", "error",
+        "-y",
+        "-i", str(source),
+        "-map", "0:a:0",
+        "-map_metadata", "0",
+        "-vn",
+        "-c:a", "libmp3lame",
+        "-ar", str(SAMPLE_RATE),
+        "-ac", str(CHANNELS),
+        "-b:a", BITRATE,
+        str(output),
+    ]
+
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+    )
+
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"FFmpeg conversion failed:\n{result.stderr}"
+        )
+
+
+def validate_mp3(path):
+    command = [
+        "ffprobe",
+        "-v", "error",
+        "-select_streams", "a:0",
+        "-show_entries",
+        "stream=codec_name,sample_rate,channels,bit_rate",
+        "-of", "json",
+        str(path),
+    ]
+
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    streams = json.loads(result.stdout).get("streams", [])
+
+    if not streams:
+        raise ValueError(f"No audio stream found: {path.name}")
+
+    audio = streams[0]
+
+    expected = {
+        "codec_name": "mp3",
+        "sample_rate": str(SAMPLE_RATE),
+        "channels": CHANNELS,
+        "bit_rate": "128000",
+    }
+
+    for key, value in expected.items():
+        if audio.get(key) != value:
+            raise ValueError(
+                f"Invalid {key} in {path.name}: "
+                f"expected {value}, got {audio.get(key)}"
+            )
+
+
+def generate_playlist():
+    root = Path(settings.BACKGROUND_STREAM_ROOT)
+    temp_dir = root / "temp"
+    audio_dir = temp_dir / "audio"
+
+    files = sorted(audio_dir.glob("*.mp3"))
+
+    if not files:
+        raise ValueError("No converted audio files found.")
+
+    playlist_path = temp_dir / "playlist.m3u"
+
+    with playlist_path.open("w", encoding="utf-8") as playlist:
+        for file in files:
+            playlist.write(f"{file.resolve()}\n")
+
+    print(
+        f"Generated playlist with {len(files)} tracks.",
+        flush=True,
+    )
+
+    return playlist_path
+
+
+def generate_ezstream_config():
+    root = Path(settings.BACKGROUND_STREAM_ROOT)
+    temp_dir = root / "temp"
+
+    playlist_path = temp_dir / "playlist.m3u"
+    config_path = temp_dir / "ezstream.xml"
+
+    if not playlist_path.is_file():
+        raise FileNotFoundError("Playlist does not exist.")
+
+    ezstream = ET.Element("ezstream")
+
+    # Icecast connection
+    servers = ET.SubElement(ezstream, "servers")
+    server = ET.SubElement(servers, "server")
+
+    ET.SubElement(server, "hostname").text = settings.EZSTREAM_HOST
+    ET.SubElement(server, "user").text = "source"
+    ET.SubElement(server, "port").text = str(settings.EZSTREAM_PORT)
+    ET.SubElement(server, "password").text = settings.EZSTREAM_PASSWORD
+
+    # Stream configuration
+    streams = ET.SubElement(ezstream, "streams")
+    stream = ET.SubElement(streams, "stream")
+
+    ET.SubElement(stream, "mountpoint").text = (
+        settings.BACKGROUND_MOUNTPOINT
+    )
+    ET.SubElement(stream, "format").text = "MP3"
+
+    # Playlist configuration
+    intakes = ET.SubElement(ezstream, "intakes")
+    intake = ET.SubElement(intakes, "intake")
+
+    ET.SubElement(intake, "type").text = "playlist"
+    ET.SubElement(intake, "filename").text = str(
+        playlist_path.resolve()
+    )
+    ET.SubElement(intake, "shuffle").text = "1"
+    ET.SubElement(intake, "stream_once").text = "0"
+
+    tree = ET.ElementTree(ezstream)
+    ET.indent(tree, space="    ")
+
+    # Protect Icecast credentials.
+    with open(
+        config_path,
+        "wb",
+        opener=lambda name, flags: os.open(name, flags, 0o600),
+    ) as config_file:
+        os.fchmod(config_file.fileno(), 0o600)
+
+        tree.write(
+            config_file,
+            encoding="utf-8",
+            xml_declaration=True,
+        )
+
+    print(f"Generated Ezstream configuration: {config_path}")
+
+    return config_path

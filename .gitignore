@@ -1,6 +1,3 @@
 .vscode/
-.api/
 .agents/
 .codex/
-*/uploads/scheduler/*
-!*/uploads/scheduler/.gitkeep

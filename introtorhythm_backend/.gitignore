@@ -3,3 +3,12 @@ __pycache__
 venv
 static/
 .env
+
+# Scheduler uploads
+*/uploads/scheduler/*
+!*/uploads/scheduler/.gitkeep
+
+# Background stream generated assets
+/uploads/background_streams/**/*
+!/uploads/background_streams/**/
+!/uploads/background_streams/**/.gitkeep
