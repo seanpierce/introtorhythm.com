@@ -7,6 +7,14 @@ from apps.background_streams.services import process_background_stream
 class Command(BaseCommand):
     help = "Prepare the uploaded background stream archive."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--lock-fd",
+            type=int,
+            default=None,
+            help="Inherited processing lock file descriptor.",
+        )
+
     def handle(self, *args, **options):
         try:
             stream = BackgroundStream.objects.get(pk=1)
@@ -20,8 +28,7 @@ class Command(BaseCommand):
         self.stdout.write("Processing background stream...")
 
         try:
-            result = process_background_stream(stream)
-
+            result = process_background_stream(stream, lock_fd=options["lock_fd"])
         except Exception as exc:
             raise CommandError(f"Background stream processing failed: {exc}") from exc
 

@@ -1,0 +1,160 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script
+        src="{% static 'background_streams/js/admin.js' %}"
+        defer
+    ></script>
+{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link
+        rel="stylesheet"
+        href="{% static 'background_streams/css/admin.css' %}"
+    >
+{% endblock %}
+
+{% block field_sets %}
+
+    {% if original %}
+        <div
+            id="background-stream-panel"
+            class="module"
+            data-status-url="{% url 'admin:background_streams_status' %}"
+            data-process-url="{% url 'admin:background_streams_process' %}"
+            data-discard-url="{% url 'admin:background_streams_discard' %}"
+            hidden
+        >
+            <h2>Background stream preparation</h2>
+
+            <div class="background-stream-content">
+
+                <div class="processing-status-row">
+                    <p id="processing-status" role="status">
+                        Checking processing status...
+                    </p>
+
+                    <span id="processing-percentage">0%</span>
+                </div>
+
+                <progress
+                    id="processing-progress"
+                    value="0"
+                    max="100"
+                ></progress>
+
+                <p id="processing-count"></p>
+                <p id="processing-track"></p>
+
+                <p
+                    id="processing-notice"
+                    class="help"
+                ></p>
+
+                <p
+                    id="processing-error"
+                    class="errornote"
+                    role="alert"
+                    hidden
+                ></p>
+
+                <p id="processing-count"></p>
+                <p id="processing-track"></p>
+
+                <p
+                    id="processing-notice"
+                    class="help"
+                ></p>
+
+                <p
+                    id="processing-error"
+                    class="errornote"
+                    role="alert"
+                    hidden
+                ></p>
+
+                {% if has_change_permission %}
+                    <div class="processing-actions">
+                        <button
+                            type="button"
+                            id="process-archive-button"
+                            class="button"
+                            disabled
+                        >
+                            Process uploaded archive
+                        </button>
+
+                        <button
+                            type="button"
+                            id="discard-archive-button"
+                            class="button"
+                            hidden
+                            disabled
+                        >
+                            Discard archive
+                        </button>
+                    </div>
+
+                    <dialog
+                        id="discard-archive-dialog"
+                        aria-labelledby="discard-dialog-title"
+                        aria-describedby="discard-dialog-description"
+                    >
+                        <h2 id="discard-dialog-title">
+                            Discard uploaded archive?
+                        </h2>
+
+                        <div class="discard-dialog-content">
+                            <p id="discard-dialog-description">
+                                The uploaded ZIP archive will be permanently
+                                deleted and the pending preparation will be cancelled.
+                            </p>
+
+                            <p>
+                                <strong>
+                                    Your existing background stream and its
+                                    track listing will remain unaffected.
+                                </strong>
+                            </p>
+
+                            <div class="discard-dialog-actions">
+                                <button
+                                    type="button"
+                                    id="cancel-discard-button"
+                                    class="button"
+                                    autofocus
+                                >
+                                    Cancel
+                                </button>
+
+                                <button
+                                    type="button"
+                                    id="confirm-discard-button"
+                                    class="button"
+                                >
+                                    Discard archive
+                                </button>
+                            </div>
+                        </div>
+                    </dialog>
+                {% endif %}
+
+                <button
+                    type="button"
+                    id="refresh-stream-button"
+                    class="button"
+                    hidden
+                >
+                    Refresh page
+                </button>
+
+            </div>
+        </div>
+    {% endif %}
+
+    {{ block.super }}
+
+{% endblock %}

@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 import shutil
@@ -13,12 +14,11 @@ from zipfile import ZipFile
 from django.conf import settings
 from django.utils import timezone
 
-from .locks import processing_lock
-from .status import (
-    default_processing_status,
-    write_processing_status,
-    update_processing_status,
-)
+from .locks import processing_lock, inherited_processing_lock
+from .status import default_processing_status, write_processing_status, update_processing_status
+
+
+logger = logging.getLogger(__name__)
 
 
 AUDIO_EXTENSIONS = {
@@ -356,6 +356,7 @@ def _process_background_stream(background_stream):
     # Remove the source archive after successful preparation.
     background_stream.archive.delete(save=False)
     background_stream.save(update_fields=["archive"])
+    safely_cleanup_orphaned_archives(background_stream)
 
     print("\nBackground stream preparation complete.", flush=True)
     print(f"Tracks: {len(converted_files)}", flush=True)
@@ -450,8 +451,14 @@ def generate_audio_filename(audio_dir, metadata, original_name):
     return output
 
 
-def process_background_stream(background_stream):
-    with processing_lock():
+def process_background_stream(background_stream, lock_fd=None):
+    lock = (
+        processing_lock()
+        if lock_fd is None
+        else inherited_processing_lock(lock_fd)
+    )
+
+    with lock:
         background_stream.refresh_from_db()
 
         if not background_stream.archive:
@@ -482,3 +489,77 @@ def process_background_stream(background_stream):
         )
 
         return result
+
+
+def cleanup_orphaned_archives(background_stream, dry_run=True):
+    """
+    Remove uploaded ZIP archives that are no longer
+    referenced by the BackgroundStream record.
+
+    Caller must hold the processing lock.
+    """
+    root = Path(settings.BACKGROUND_STREAM_ROOT)
+    uploads_dir = root / "temp" / "uploads"
+
+    if not uploads_dir.exists():
+        return []
+
+    referenced_archive = (
+        Path(background_stream.archive.path).resolve()
+        if background_stream.archive
+        else None
+    )
+
+    removed = []
+
+    for path in uploads_dir.iterdir():
+        if path.is_symlink() or not path.is_file():
+            continue
+
+        if path.suffix.lower() != ".zip":
+            continue
+
+        if path.resolve() == referenced_archive:
+            continue
+
+        size = path.stat().st_size
+
+        if not dry_run:
+            path.unlink()
+
+        removed.append({
+            "name": path.name,
+            "size": size,
+        })
+
+    return removed
+
+
+def safely_cleanup_orphaned_archives(background_stream):
+    """
+    Clean up orphaned archives without failing an otherwise
+    successful operation.
+
+    Caller must hold the processing lock.
+    """
+    try:
+        removed = cleanup_orphaned_archives(
+            background_stream,
+            dry_run=False,
+        )
+
+        for file in removed:
+            logger.info(
+                "Removed orphaned archive: %s (%s bytes)",
+                file["name"],
+                file["size"],
+            )
+
+        return removed
+
+    except OSError:
+        logger.exception(
+            "Unable to complete orphaned archive cleanup."
+        )
+
+        return []

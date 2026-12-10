@@ -1,0 +1,247 @@
+#background-stream-panel {
+    margin-bottom: 24px;
+    border: 1px solid var(--hairline-color);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.background-stream-content {
+    padding: 16px;
+}
+
+#processing-status {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#background-stream-panel {
+    --progress-color: #22a06b;
+    --progress-track-color: var(--darkened-bg);
+}
+
+#processing-progress {
+    display: block;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 14px;
+    margin: 12px 0;
+    border: none;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--progress-track-color);
+    accent-color: var(--progress-color);
+}
+
+/* Chromium, Brave, Edge and Safari */
+#processing-progress::-webkit-progress-bar {
+    background: var(--progress-track-color);
+    border-radius: 8px;
+}
+
+#processing-progress::-webkit-progress-value {
+    background: var(--progress-color);
+    border-radius: 8px;
+    transition: width 300ms ease;
+}
+
+/* Firefox */
+#processing-progress::-moz-progress-bar {
+    background: var(--progress-color);
+    border-radius: 8px;
+}
+
+.processing-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+#processing-status {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#processing-percentage {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--progress-color);
+}
+
+#processing-count,
+#processing-track {
+    margin: 8px 0;
+}
+
+#background-stream-panel button {
+    margin-top: 12px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 4px;
+    background: var(--button-bg);
+    color: var(--button-fg);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+#background-stream-panel button:hover:not(:disabled) {
+    background: var(--button-hover-bg);
+}
+
+#background-stream-panel button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+#background-stream-panel[hidden],
+#background-stream-panel [hidden] {
+    display: none !important;
+}
+
+.field-track_names .readonly {
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid var(--hairline-color);
+    border-radius: 4px;
+    background: var(--darkened-bg);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#background-stream-panel[data-status="completed"]
+#processing-status {
+    color: var(--progress-color);
+}
+
+#background-stream-panel[data-status="failed"] {
+    --progress-color: var(--error-fg, #dc2626);
+}
+
+#background-stream-panel[data-status="failed"]
+#processing-status {
+    color: var(--error-fg, #dc2626);
+}
+
+.form-row.field-track_names[hidden] {
+    display: none !important;
+}
+
+.form-row.field-archive legend,
+.form-row.field-uploaded_at label,
+.form-row.field-track_names label {
+    width: 230px;
+    font-weight: bold;
+}
+
+.form-row.field-archive .help {
+    max-width: 700px;
+    margin-top: 12px;
+    margin-left: 240px;
+    padding-left: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-line;
+    color: var(--body-quiet-color);
+}
+
+@media (max-width: 767px) {
+    .form-row.field-archive .help {
+        margin-left: 0;
+    }
+}
+
+/* Processing actions */
+
+.processing-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+#background-stream-panel {
+    --discard-color: #b91c1c;
+}
+
+html[data-theme="dark"] #background-stream-panel {
+    --discard-color: #ef7777;
+}
+
+@media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] #background-stream-panel {
+        --discard-color: #ef7777;
+    }
+}
+
+#background-stream-panel #discard-archive-button {
+    background: transparent;
+    border: 1px solid var(--discard-color);
+    color: var(--discard-color);
+}
+
+#background-stream-panel #discard-archive-button:hover:not(:disabled) {
+    background: var(--discard-color);
+    color: var(--body-bg);
+}
+
+/* Discard archive confirmation dialog */
+
+#discard-archive-dialog {
+    width: min(480px, calc(100vw - 48px));
+    padding: 0;
+    border: 1px solid var(--hairline-color);
+    border-radius: 8px;
+    background: var(--body-bg);
+    color: var(--body-fg);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+#discard-archive-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+}
+
+#discard-archive-dialog h2 {
+    margin: 0;
+    padding: 16px 20px;
+    background: var(--darkened-bg);
+    color: var(--body-fg);
+    font-size: 16px;
+    font-weight: 600;
+    text-transform: none;
+}
+
+.discard-dialog-content {
+    padding: 20px;
+}
+
+.discard-dialog-content p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0 0 16px;
+}
+
+.discard-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+#background-stream-panel #confirm-discard-button {
+    background: #b91c1c;
+    color: #fff;
+}
+
+#background-stream-panel #confirm-discard-button:hover:not(:disabled) {
+    background: #991b1b;
+}
+
+/* Hide redundant native archive clearing controls */
+.field-archive input[name="archive-clear"],
+.field-archive label[for="archive-clear_id"] {
+    display: none !important;
+}
