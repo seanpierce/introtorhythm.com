@@ -34,6 +34,26 @@ class BackgroundStream(models.Model):
         editable=False,
     )
 
+    pending_uploaded_at = models.DateTimeField(
+        verbose_name="Pending archive uploaded at",
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
+    pending_track_names = models.TextField(
+        verbose_name="Prepared stream track listing",
+        blank=True,
+        editable=False,
+    )
+
+    activated_at = models.DateTimeField(
+        verbose_name="Current stream activated at",
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
     class Meta:
         verbose_name = "Background Stream"
         verbose_name_plural = "Background Stream"

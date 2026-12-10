@@ -79,6 +79,44 @@
         "id_archive_helptext"
     );
 
+    const preparedPanel = document.getElementById(
+        "prepared-stream-panel"
+    );
+
+    const preparedCount = document.getElementById(
+        "prepared-stream-count"
+    );
+
+    const preparedUploadedAt = document.getElementById(
+        "prepared-stream-uploaded-at"
+    );
+
+    const preparedTrackList = document.getElementById(
+        "prepared-stream-track-list"
+    );
+
+    const activateStreamButton = document.getElementById(
+        "activate-stream-button"
+    );
+
+    const discardPreparedButton = document.getElementById(
+        "discard-prepared-button"
+    );
+
+    const uploadedAtRow = document.querySelector(
+    ".field-uploaded_at"
+    );
+
+    const activatedAtRow = document.querySelector(
+        ".field-activated_at"
+    );
+
+    const submitRows = document.querySelectorAll(
+        ".submit-row"
+    );
+
+    const archiveRow = document.querySelector(".field-archive");
+
     let starting = false;
     let wasLocked = false;
     let dirty = false;
@@ -104,8 +142,65 @@
         });
     }
 
+    function renderPreparedStream(data) {
+        if (!preparedPanel) {
+            return;
+        }
+
+        const hasPreparedStream = Boolean(
+            data.has_prepared_stream
+        );
+
+        preparedPanel.hidden = !hasPreparedStream;
+
+        if (archiveRow) {
+            archiveRow.hidden = hasPreparedStream;
+        }
+
+        if (!hasPreparedStream) {
+            return;
+        }
+
+        const tracks = data.pending_track_names || [];
+
+        preparedCount.textContent =
+            `${tracks.length} tracks successfully prepared.`;
+
+        preparedTrackList.textContent = tracks.join("\n");
+
+        if (data.pending_uploaded_at) {
+            const uploadedAt = new Date(
+                data.pending_uploaded_at
+            );
+
+            preparedUploadedAt.textContent =
+                `Archive uploaded at: ${uploadedAt.toLocaleString()}`;
+
+            preparedUploadedAt.hidden = false;
+        } else {
+            preparedUploadedAt.hidden = true;
+        }
+    }
+
     function renderStatus(data) {
         latestStatus = data;
+        renderPreparedStream(data);
+
+        const hasActiveStream = Boolean(
+            data.has_active_stream
+        );
+
+        if (uploadedAtRow) {
+            uploadedAtRow.hidden = !hasActiveStream;
+        }
+
+        if (activatedAtRow) {
+            activatedAtRow.hidden = !hasActiveStream;
+        }
+
+        submitRows.forEach(row => {
+            row.hidden = Boolean(data.has_prepared_stream);
+        });
 
         const locked = data.locked || starting || discarding;
 
@@ -116,7 +211,7 @@
         );
 
         if (trackNamesRow) {
-            trackNamesRow.hidden = !panel.hidden;
+            trackNamesRow.hidden = !hasActiveStream;
         }
 
         if (archiveHelpText) {
@@ -204,7 +299,7 @@
 
         showError(data.error);
 
-        setFormLocked(locked);
+        setFormLocked(locked || data.can_upload === false);
 
         if (processButton) {
             processButton.disabled =

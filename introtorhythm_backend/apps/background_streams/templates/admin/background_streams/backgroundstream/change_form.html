@@ -1,3 +1,4 @@
+
 {% extends "admin/change_form.html" %}
 {% load static %}
 
@@ -20,6 +21,9 @@
 {% block field_sets %}
 
     {% if original %}
+
+        <!-- Background stream preparation panel -->
+
         <div
             id="background-stream-panel"
             class="module"
@@ -47,21 +51,7 @@
                 ></progress>
 
                 <p id="processing-count"></p>
-                <p id="processing-track"></p>
 
-                <p
-                    id="processing-notice"
-                    class="help"
-                ></p>
-
-                <p
-                    id="processing-error"
-                    class="errornote"
-                    role="alert"
-                    hidden
-                ></p>
-
-                <p id="processing-count"></p>
                 <p id="processing-track"></p>
 
                 <p
@@ -77,6 +67,7 @@
                 ></p>
 
                 {% if has_change_permission %}
+
                     <div class="processing-actions">
                         <button
                             type="button"
@@ -110,7 +101,8 @@
                         <div class="discard-dialog-content">
                             <p id="discard-dialog-description">
                                 The uploaded ZIP archive will be permanently
-                                deleted and the pending preparation will be cancelled.
+                                deleted and the pending preparation will be
+                                cancelled.
                             </p>
 
                             <p>
@@ -140,6 +132,7 @@
                             </div>
                         </div>
                     </dialog>
+
                 {% endif %}
 
                 <button
@@ -153,6 +146,71 @@
 
             </div>
         </div>
+
+        <!-- Prepared replacement stream panel -->
+
+        <div
+            id="prepared-stream-panel"
+            class="module"
+            hidden
+        >
+            <h2>Prepared replacement stream</h2>
+
+            <div class="prepared-stream-content">
+
+                <div class="prepared-stream-status">
+                    <span class="prepared-status-indicator"></span>
+
+                    <strong>Ready for activation</strong>
+                </div>
+
+                <p id="prepared-stream-count"></p>
+
+                <p
+                    id="prepared-stream-uploaded-at"
+                    class="help"
+                    hidden
+                ></p>
+
+                <div
+                    id="prepared-stream-track-list"
+                    class="prepared-stream-track-list"
+                ></div>
+
+                <p class="help">
+                    Activate the prepared replacement to begin streaming
+                    these tracks, or discard it to upload a different archive.
+                    Your current background stream will remain unaffected
+                    until activation.
+                </p>
+
+                {% if has_change_permission %}
+
+                    <div class="prepared-stream-actions">
+                        <button
+                            type="button"
+                            id="activate-stream-button"
+                            class="button"
+                            disabled
+                        >
+                            Activate background stream
+                        </button>
+
+                        <button
+                            type="button"
+                            id="discard-prepared-button"
+                            class="button"
+                            disabled
+                        >
+                            Discard replacement
+                        </button>
+                    </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+
     {% endif %}
 
     {{ block.super }}

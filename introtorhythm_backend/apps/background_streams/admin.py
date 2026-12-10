@@ -24,15 +24,16 @@ class BackgroundStreamAdmin(admin.ModelAdmin):
 
     readonly_fields = (
         "uploaded_at",
+        "activated_at",
         "track_names",
     )
 
     fields = (
         "archive",
         "uploaded_at",
+        "activated_at",
         "track_names",
     )
-
     change_form_template = (
         "admin/background_streams/backgroundstream/change_form.html"
     )
@@ -50,7 +51,7 @@ class BackgroundStreamAdmin(admin.ModelAdmin):
         archive_changed = "archive" in form.changed_data
 
         if archive_changed and obj.archive:
-            obj.uploaded_at = timezone.now()
+            obj.pending_uploaded_at = timezone.now()
 
         super().save_model(request, obj, form, change)
 
@@ -65,12 +66,23 @@ class BackgroundStreamAdmin(admin.ModelAdmin):
             transaction.on_commit(finalize_archive_upload)
 
     def get_readonly_fields(self, request, obj=None):
-        fields = super().get_readonly_fields(request, obj)
+        readonly = list(
+            super().get_readonly_fields(request, obj)
+        )
 
-        if request.method != "POST" and is_processing_locked():
-            return (*fields, "archive")
+        if request.method != "POST":
+            locked = is_processing_locked()
 
-        return fields
+            has_prepared_stream = bool(
+                obj
+                and obj.pending_track_names
+                and not obj.archive
+            )
+
+            if locked or has_prepared_stream:
+                readonly.append("archive")
+
+        return readonly
 
     def changeform_view(
         self,
@@ -88,6 +100,22 @@ class BackgroundStreamAdmin(admin.ModelAdmin):
         if request.method == "POST":
             try:
                 with processing_lock():
+                    stream = BackgroundStream.objects.filter(pk=1).first()
+
+                    if (
+                        stream
+                        and stream.pending_track_names
+                        and not stream.archive
+                    ):
+                        self.message_user(
+                            request,
+                            "Activate or discard the prepared replacement "
+                            "before uploading another archive.",
+                            level=messages.WARNING,
+                        )
+
+                        return HttpResponseRedirect(request.path)
+
                     return super().changeform_view(
                         request,
                         object_id,
@@ -198,6 +226,18 @@ class BackgroundStreamAdmin(admin.ModelAdmin):
             stream and self.has_change_permission(request, stream)
         )
 
+        has_prepared_stream = bool(
+            stream
+            and stream.pending_track_names
+            and not stream.archive
+        )
+
+        has_active_stream = bool(
+            stream
+            and stream.activated_at
+            and stream.track_names
+        )
+
         return JsonResponse({
             **status,
             "locked": locked,
@@ -210,6 +250,23 @@ class BackgroundStreamAdmin(admin.ModelAdmin):
                 and can_change
                 and not locked
                 and status["status"] == "idle"
+            ),
+            "has_prepared_stream": has_prepared_stream,
+            "has_active_stream": has_active_stream,
+            "pending_uploaded_at": (
+                stream.pending_uploaded_at.isoformat()
+                if stream and stream.pending_uploaded_at
+                else None
+            ),
+            "pending_track_names": (
+                stream.pending_track_names.splitlines()
+                if has_prepared_stream
+                else []
+            ),
+            "can_upload": (
+                can_change
+                and not locked
+                and not has_prepared_stream
             ),
         })
 
@@ -266,16 +323,26 @@ class BackgroundStreamAdmin(admin.ModelAdmin):
                 archive_name = stream.archive.name
 
                 # Clear the database reference before deleting the file.
+                previous_pending_uploaded_at = stream.pending_uploaded_at
                 stream.archive = ""
-                stream.save(update_fields=["archive"])
+                stream.pending_uploaded_at = None
 
+                stream.save(update_fields=[
+                    "archive",
+                    "pending_uploaded_at",
+                ])
                 try:
                     storage.delete(archive_name)
 
                 except OSError:
-                    # Restore the reference if deletion fails.
                     stream.archive = archive_name
-                    stream.save(update_fields=["archive"])
+                    stream.pending_uploaded_at = previous_pending_uploaded_at
+
+                    stream.save(update_fields=[
+                        "archive",
+                        "pending_uploaded_at",
+                    ])
+
                     raise
 
                 reset_processing_status()

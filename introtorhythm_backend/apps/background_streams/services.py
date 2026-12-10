@@ -206,17 +206,24 @@ def validate_mp3(path):
             )
 
 
-def generate_playlist():
-    root = Path(settings.BACKGROUND_STREAM_ROOT)
-    temp_dir = root / "temp"
-    audio_dir = temp_dir / "audio"
+def generate_playlist(stream_dir=None):
+    """
+    Generate an M3U playlist for a background stream directory.
+
+    Defaults to the temporary preparation directory.
+    """
+    if stream_dir is None:
+        stream_dir = Path(settings.BACKGROUND_STREAM_ROOT) / "temp"
+
+    stream_dir = Path(stream_dir)
+    audio_dir = stream_dir / "audio"
 
     files = sorted(audio_dir.glob("*.mp3"))
 
     if not files:
         raise ValueError("No converted audio files found.")
 
-    playlist_path = temp_dir / "playlist.m3u"
+    playlist_path = stream_dir / "playlist.m3u"
 
     with playlist_path.open("w", encoding="utf-8") as playlist:
         for file in files:
@@ -229,13 +236,20 @@ def generate_playlist():
 
     return playlist_path
 
+def generate_ezstream_config(stream_dir=None):
+    """
+    Generate an Ezstream configuration for a background
+    stream directory.
 
-def generate_ezstream_config():
-    root = Path(settings.BACKGROUND_STREAM_ROOT)
-    temp_dir = root / "temp"
+    Defaults to the temporary preparation directory.
+    """
+    if stream_dir is None:
+        stream_dir = Path(settings.BACKGROUND_STREAM_ROOT) / "temp"
 
-    playlist_path = temp_dir / "playlist.m3u"
-    config_path = temp_dir / "ezstream.xml"
+    stream_dir = Path(stream_dir)
+
+    playlist_path = stream_dir / "playlist.m3u"
+    config_path = stream_dir / "ezstream.xml"
 
     if not playlist_path.is_file():
         raise FileNotFoundError("Playlist does not exist.")
@@ -292,7 +306,6 @@ def generate_ezstream_config():
 
     return config_path
 
-
 def cleanup_prepared_files():
     """
     Remove previously prepared background stream assets.
@@ -334,6 +347,9 @@ def _process_background_stream(background_stream):
     with ZipFile(background_stream.archive.path):
         pass
 
+    background_stream.pending_track_names = ""
+    background_stream.save(update_fields=["pending_track_names"])
+
     cleanup_prepared_files()
 
     try:
@@ -347,11 +363,11 @@ def _process_background_stream(background_stream):
         raise
 
     # Update the track listing.
-    background_stream.track_names = "\n".join(
-        file.name for file in converted_files
+    background_stream.pending_track_names = "\n".join(
+        file.name for file in sorted(converted_files)
     )
 
-    background_stream.save(update_fields=["track_names"])
+    background_stream.save(update_fields=["pending_track_names"])
 
     # Remove the source archive after successful preparation.
     background_stream.archive.delete(save=False)
@@ -563,3 +579,98 @@ def safely_cleanup_orphaned_archives(background_stream):
         )
 
         return []
+
+
+def validate_prepared_stream(background_stream):
+    """
+    Validate the prepared replacement before activation.
+
+    Caller must hold the processing lock.
+
+    Returns the validated audio paths without modifying
+    the filesystem or database.
+    """
+    if background_stream.archive:
+        raise ValueError(
+            "An uploaded archive is still awaiting processing."
+        )
+
+    if not background_stream.pending_track_names.strip():
+        raise ValueError(
+            "No prepared replacement stream exists."
+        )
+
+    root = Path(settings.BACKGROUND_STREAM_ROOT)
+
+    temp_dir = root / "temp"
+    audio_dir = temp_dir / "audio"
+
+    playlist_path = temp_dir / "playlist.m3u"
+    config_path = temp_dir / "ezstream.xml"
+
+    if not audio_dir.is_dir():
+        raise FileNotFoundError(
+            "Prepared audio directory does not exist."
+        )
+
+    if not playlist_path.is_file():
+        raise FileNotFoundError(
+            "Prepared playlist does not exist."
+        )
+
+    if not config_path.is_file():
+        raise FileNotFoundError(
+            "Prepared Ezstream configuration does not exist."
+        )
+
+    audio_files = sorted(audio_dir.glob("*.mp3"))
+
+    if not audio_files:
+        raise ValueError(
+            "No prepared MP3 files were found."
+        )
+
+    for audio_file in audio_files:
+        if (
+            audio_file.is_symlink()
+            or not audio_file.is_file()
+            or audio_file.stat().st_size == 0
+        ):
+            raise ValueError(
+                f"Invalid prepared audio file: {audio_file.name}"
+            )
+
+    expected_track_names = [
+        audio_file.name
+        for audio_file in audio_files
+    ]
+
+    recorded_track_names = (
+        background_stream.pending_track_names.splitlines()
+    )
+
+    if expected_track_names != recorded_track_names:
+        raise ValueError(
+            "Prepared audio does not match the database track listing."
+        )
+
+    expected_playlist = [
+        str(audio_file.resolve())
+        for audio_file in audio_files
+    ]
+
+    actual_playlist = playlist_path.read_text(
+        encoding="utf-8"
+    ).splitlines()
+
+    if expected_playlist != actual_playlist:
+        raise ValueError(
+            "Prepared playlist does not match the audio files."
+        )
+
+    if config_path.stat().st_size == 0:
+        raise ValueError(
+            "Prepared Ezstream configuration is empty."
+        )
+
+    return audio_files
