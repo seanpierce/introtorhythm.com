@@ -1,54 +1,81 @@
+/* Shared background stream design tokens */
+:root {
+    --bs-green: #287d46;
+    --bs-green-hover: #20663a;
+    --bs-danger: #b91c1c;
+    --bs-danger-hover: #991b1b;
+    --bs-discard: var(--bs-danger);
+    --bs-ready: #16803d;
+    --bs-progress: #22a06b;
+    --bs-radius: 4px;
+    --bs-border: 1px solid var(--hairline-color);
+    --bs-transition: 150ms ease;
+}
+
+html[data-theme="dark"] {
+    --bs-discard: #ef7777;
+    --bs-ready: var(--bs-progress);
+}
+
+@media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+        --bs-discard: #ef7777;
+        --bs-ready: var(--bs-progress);
+    }
+}
+
+/* Panels and shared controls */
+:is(#background-stream-panel, #prepared-stream-panel) {
+    border: var(--bs-border);
+
+    & button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+:is(.processing-actions, .prepared-stream-actions) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Processing */
 #background-stream-panel {
+    --progress-color: var(--bs-progress);
+    --progress-track-color: var(--darkened-bg);
     margin-bottom: 24px;
-    border: 1px solid var(--hairline-color);
-    border-radius: 4px;
+    border-radius: var(--bs-radius);
     overflow: hidden;
+
+    &[data-status="failed"] {
+        --progress-color: var(--error-fg, #dc2626);
+    }
+
+    &:is([data-status="completed"], [data-status="failed"]) #processing-status {
+        color: var(--progress-color);
+    }
+
+    & button {
+        margin-top: 12px;
+        padding: 10px 15px;
+        border: 0;
+        border-radius: var(--bs-radius);
+        background: var(--button-bg);
+        color: var(--button-fg);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+            background: var(--button-hover-bg);
+        }
+    }
 }
 
 .background-stream-content {
     padding: 16px;
-}
-
-#processing-status {
-    font-size: 14px;
-    font-weight: 600;
-}
-
-#background-stream-panel {
-    --progress-color: #22a06b;
-    --progress-track-color: var(--darkened-bg);
-}
-
-#processing-progress {
-    display: block;
-    appearance: none;
-    -webkit-appearance: none;
-    width: 100%;
-    height: 14px;
-    margin: 12px 0;
-    border: none;
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--progress-track-color);
-    accent-color: var(--progress-color);
-}
-
-/* Chromium, Brave, Edge and Safari */
-#processing-progress::-webkit-progress-bar {
-    background: var(--progress-track-color);
-    border-radius: 8px;
-}
-
-#processing-progress::-webkit-progress-value {
-    background: var(--progress-color);
-    border-radius: 8px;
-    transition: width 300ms ease;
-}
-
-/* Firefox */
-#processing-progress::-moz-progress-bar {
-    background: var(--progress-color);
-    border-radius: 8px;
 }
 
 .processing-status-row {
@@ -58,215 +85,84 @@
     gap: 16px;
 }
 
-#processing-status {
-    margin: 0;
+#processing-status,
+#processing-percentage {
     font-size: 14px;
     font-weight: 600;
 }
 
+#processing-status { margin: 0; }
+
 #processing-percentage {
-    font-size: 14px;
-    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--progress-color);
 }
 
 #processing-count,
-#processing-track {
-    margin: 8px 0;
-}
+#processing-track { margin: 8px 0; }
 
-#background-stream-panel button {
-    margin-top: 12px;
-    padding: 10px 15px;
-    border: none;
-    border-radius: 4px;
-    background: var(--button-bg);
-    color: var(--button-fg);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-}
-
-#background-stream-panel button:hover:not(:disabled) {
-    background: var(--button-hover-bg);
-}
-
-#background-stream-panel button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-#background-stream-panel[hidden],
-#background-stream-panel [hidden] {
-    display: none !important;
-}
-
-.field-track_names .readonly {
-    max-height: 300px;
-    overflow-y: auto;
-    padding: 12px;
-    border: 1px solid var(--hairline-color);
-    border-radius: 4px;
-    background: var(--darkened-bg);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-#background-stream-panel[data-status="completed"]
-#processing-status {
-    color: var(--progress-color);
-}
-
-#background-stream-panel[data-status="failed"] {
-    --progress-color: var(--error-fg, #dc2626);
-}
-
-#background-stream-panel[data-status="failed"]
-#processing-status {
-    color: var(--error-fg, #dc2626);
-}
-
-.form-row.field-track_names[hidden] {
-    display: none !important;
-}
-
-.form-row.field-archive .help {
-    max-width: 700px;
-    margin-top: 12px;
-    margin-left: 240px;
-    padding-left: 0;
-    font-size: 13px;
-    line-height: 1.6;
-    white-space: pre-line;
-    color: var(--body-quiet-color);
-}
-
-@media (max-width: 767px) {
-    .form-row.field-archive .help {
-        margin-left: 0;
-    }
-}
-
-/* Processing actions */
-
-.processing-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-#background-stream-panel {
-    --discard-color: #b91c1c;
-}
-
-html[data-theme="dark"] #background-stream-panel {
-    --discard-color: #ef7777;
-}
-
-@media (prefers-color-scheme: dark) {
-    html[data-theme="auto"] #background-stream-panel {
-        --discard-color: #ef7777;
-    }
-}
-
-#background-stream-panel #discard-archive-button {
-    background: transparent;
-    border: 1px solid var(--discard-color);
-    color: var(--discard-color);
-}
-
-#background-stream-panel #discard-archive-button:hover:not(:disabled) {
-    background: var(--discard-color);
-    color: var(--body-bg);
-}
-
-/* Discard archive confirmation dialog */
-
-:is(#discard-archive-dialog, #process-archive-dialog) {
-    width: min(480px, calc(100vw - 48px));
-    padding: 0;
-    border: 1px solid var(--hairline-color);
+#processing-progress {
+    display: block;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 14px;
+    margin: 12px 0;
+    border: 0;
     border-radius: 8px;
-    background: var(--body-bg);
-    color: var(--body-fg);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    background: var(--progress-track-color);
+    accent-color: var(--progress-color);
+
+    &::-webkit-progress-bar {
+        background: var(--progress-track-color);
+        border-radius: 8px;
+    }
+
+    &::-webkit-progress-value {
+        background: var(--progress-color);
+        border-radius: 8px;
+        transition: width 300ms ease;
+    }
+
+    &::-moz-progress-bar {
+        background: var(--progress-color);
+        border-radius: 8px;
+    }
 }
 
-:is(#discard-archive-dialog, #process-archive-dialog)::backdrop {
-    background: rgba(0, 0, 0, 0.65);
-}
-
-:is(#discard-archive-dialog, #process-archive-dialog) h2 {
-    margin: 0;
-    padding: 16px 20px;
-    background: var(--darkened-bg);
-    color: var(--body-fg);
-    font-size: 16px;
-    font-weight: 600;
-    text-transform: none;
-}
-
-.discard-dialog-content {
-    padding: 20px;
-}
-
-.discard-dialog-content p {
-    font-size: 14px;
-    line-height: 1.6;
-    margin: 0 0 16px;
-}
-
-.discard-dialog-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-}
-
-#background-stream-panel #confirm-discard-button {
-    background: #b91c1c;
-    color: #fff;
-}
-
-#background-stream-panel #confirm-discard-button:hover:not(:disabled) {
-    background: #991b1b;
-}
-
-/* Hide redundant native archive clearing controls */
-.field-archive input[name="archive-clear"],
-.field-archive label[for="archive-clear_id"] {
-    display: none !important;
-}
-
-/* ========================================
-   Prepared replacement stream
-   ======================================== */
-
-#prepared-stream-panel[hidden],
-#prepared-stream-panel [hidden],
-.field-archive[hidden] {
-    display: none !important;
-}
-
+/* Prepared replacement */
 #prepared-stream-panel {
     margin-bottom: 20px;
-    border: 1px solid var(--hairline-color);
-    --discard-color: #b91c1c;
-    --prepared-color: #16803d;
+
+    & .button {
+        padding: 12px 16px;
+        border: 1px solid transparent;
+        border-radius: var(--bs-radius);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+    }
 }
 
 .prepared-stream-content {
     padding: 20px;
+
+    & p.help {
+        margin: 12px 0;
+        padding: 0;
+        font-size: 12px;
+        line-height: 1.6;
+    }
 }
 
-/* Status indicator */
 .prepared-stream-status {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-bottom: 8px;
-    color: var(--prepared-color);
+    color: var(--bs-ready);
     font-size: 15px;
 }
 
@@ -274,7 +170,7 @@ html[data-theme="dark"] #background-stream-panel {
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: var(--prepared-color);
+    background: var(--bs-ready);
     flex-shrink: 0;
 }
 
@@ -284,321 +180,219 @@ html[data-theme="dark"] #background-stream-panel {
     font-size: 13px;
 }
 
-/* Prepared track listing */
-.prepared-stream-track-list {
-    max-height: 250px;
-    overflow-y: auto;
-    padding: 16px;
-    margin: 16px 0;
-    background: var(--darkened-bg);
-    border: 1px solid var(--hairline-color);
-    border-radius: 4px;
-    font-size: 13px;
-    line-height: 1.8;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-/* Instructions */
-.prepared-stream-content p.help {
-    margin: 12px 0;
-    padding: 0;
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-/* Action buttons */
-.prepared-stream-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 20px;
-}
-
-#prepared-stream-panel .button {
-    padding: 12px 16px;
-    border: 1px solid transparent;
-    border-radius: 4px;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1;
-    cursor: pointer;
-}
-
-#prepared-stream-panel #discard-prepared-button {
-    background: transparent;
-    border: 1px solid var(--discard-color);
-    color: var(--discard-color);
-}
-
-#prepared-stream-panel #discard-prepared-button:hover:not(:disabled) {
-    background: var(--discard-color);
-    color: var(--body-bg);
-}
-
-#prepared-stream-panel button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* Dark theme support */
-html[data-theme="dark"] #prepared-stream-panel {
-    --discard-color: #ef7777;
-    --prepared-color: #22a06b;
-}
-
-@media (prefers-color-scheme: dark) {
-    html[data-theme="auto"] #prepared-stream-panel {
-        --discard-color: #ef7777;
-        --prepared-color: #22a06b;
-    }
-}
-
-/* Consistent readonly field labels */
-.field-archive legend,
-.field-uploaded_at label,
-.field-activated_at label,
-.field-track_names label {
-    width: 230px;
-    font-weight: bold;
-}
-
-@media (max-width: 767px) {
-    .field-archive legend,
-    .field-uploaded_at label,
-    .field-activated_at label,
-    .field-track_names label {
-        width: auto;
-    }
-}
-
-/* Hide unavailable stream fields and form actions */
-.field-archive[hidden],
-.field-uploaded_at[hidden],
-.field-activated_at[hidden],
-.field-track_names[hidden],
-.submit-row[hidden] {
-    display: none !important;
-}
-
-/* Prepared replacement confirmation and feedback */
-#prepared-operation-dialog {
-    width: min(480px, calc(100vw - 48px));
-    padding: 0;
-    border: 1px solid var(--hairline-color);
-    border-radius: 8px;
-    background: var(--body-bg);
-    color: var(--body-fg);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-}
-
-#prepared-operation-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.65);
-}
-
-#prepared-operation-dialog h2 {
-    margin: 0;
-    padding: 16px 20px;
-    background: var(--darkened-bg);
-    color: var(--body-fg);
-    font-size: 16px;
-    font-weight: 600;
-    text-transform: none;
-}
-
-#prepared-stream-panel #confirm-prepared-button.danger-action {
-    background: #b91c1c;
-    color: #fff;
-}
-
-#prepared-stream-panel #confirm-prepared-button.danger-action:hover {
-    background: #991b1b;
-}
+.prepared-stream-actions { margin-top: 20px; }
 
 #prepared-operation-status {
     margin: 16px 0;
     padding: 12px;
-    border: 1px solid var(--hairline-color);
-    border-radius: 4px;
+    border: var(--bs-border);
+    border-radius: var(--bs-radius);
     background: var(--darkened-bg);
     font-weight: 500;
 }
 
-#prepared-operation-error {
-    margin: 16px 0;
+#prepared-operation-error { margin: 16px 0; }
+
+/* Track listings */
+.field-track_names .readonly,
+.prepared-stream-track-list {
+    overflow-y: auto;
+    border: var(--bs-border);
+    border-radius: var(--bs-radius);
+    background: var(--darkened-bg);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
-/* Native archive file input */
+.field-track_names .readonly {
+    max-height: 300px;
+    padding: 12px;
+}
+
+.prepared-stream-track-list {
+    max-height: 250px;
+    padding: 16px;
+    margin: 16px 0;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* Confirmation dialogs */
+:is(#discard-archive-dialog, #process-archive-dialog, #prepared-operation-dialog) {
+    width: min(480px, calc(100vw - 48px));
+    padding: 0;
+    border: var(--bs-border);
+    border-radius: 8px;
+    background: var(--body-bg);
+    color: var(--body-fg);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 35%);
+
+    &::backdrop { background: rgb(0 0 0 / 65%); }
+
+    & h2 {
+        margin: 0;
+        padding: 16px 20px;
+        background: var(--darkened-bg);
+        color: var(--body-fg);
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: none;
+    }
+}
+
+.discard-dialog-content {
+    padding: 20px;
+
+    & p {
+        margin: 0 0 16px;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+}
+
+.discard-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Django form fields */
+.field-archive legend,
+:is(.field-uploaded_at, .field-activated_at, .field-track_names) label {
+    width: 230px;
+    font-weight: bold;
+}
+
+.form-row.field-archive .help {
+    max-width: 700px;
+    margin: 12px 0 0 240px;
+    padding-left: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-line;
+    color: var(--body-quiet-color);
+}
+
+@media (max-width: 767px) {
+    .field-archive legend,
+    :is(.field-uploaded_at, .field-activated_at, .field-track_names) label {
+        width: auto;
+    }
+
+    .form-row.field-archive .help { margin-left: 0; }
+}
+
 .field-archive input[type="file"] {
     color: var(--body-quiet-color);
     font-size: 13px;
     cursor: pointer;
+
+    &::file-selector-button {
+        padding: 10px 16px;
+        margin-right: 12px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--bs-radius);
+        background: var(--darkened-bg);
+        color: var(--body-fg);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color var(--bs-transition), border-color var(--bs-transition);
+    }
+
+    &:hover:not(:disabled)::file-selector-button {
+        background: var(--selected-bg);
+        border-color: var(--body-quiet-color);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 4px;
+        border-radius: var(--bs-radius);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+
+        &::file-selector-button { cursor: not-allowed; }
+    }
 }
 
-/* File selection button */
-.field-archive input[type="file"]::file-selector-button {
-    padding: 10px 16px;
-    margin-right: 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-    background: var(--darkened-bg);
-    color: var(--body-fg);
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-        background-color 150ms ease,
-        border-color 150ms ease;
-}
-
-/* Hover state */
-.field-archive input[type="file"]:not(:disabled):hover::file-selector-button {
-    background: var(--selected-bg);
-    border-color: var(--body-quiet-color);
-}
-
-/* Keyboard focus */
-.field-archive input[type="file"]:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 4px;
-    border-radius: 4px;
-}
-
-/* Disabled state */
-.field-archive input[type="file"]:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.field-archive input[type="file"]:disabled::file-selector-button {
-    cursor: not-allowed;
-}
-
-/* Archive upload button */
 .field-archive input[type="submit"].default.archive-upload-button {
     margin-left: 12px;
     padding: 10px 16px;
     border: 0;
-    border-radius: 4px;
-    background-color: #287d46;
-    color: #ffffff;
+    border-radius: var(--bs-radius);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 150ms ease;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
 }
 
-/* Hover state */
-.field-archive input[type="submit"].default.archive-upload-button:hover:not(:disabled) {
-    background-color: #20663a;
+/* Constructive actions: explicit selectors override Django button styles. */
+.field-archive input[type="submit"].default.archive-upload-button,
+#background-stream-panel .processing-actions button#process-archive-button,
+#process-archive-dialog #confirm-process-button,
+#prepared-stream-panel .prepared-stream-actions button#activate-stream-button,
+#prepared-stream-panel #confirm-prepared-button:not(.danger-action) {
+    background: var(--bs-green);
+    border-color: var(--bs-green);
+    color: #fff;
+    transition: background-color var(--bs-transition), border-color var(--bs-transition);
+
+    &:is(:hover, :active):not(:disabled) {
+        background: var(--bs-green-hover);
+        border-color: var(--bs-green-hover);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--bs-green);
+        outline-offset: 4px;
+    }
 }
 
-/* Keyboard focus */
-.field-archive input[type="submit"].default.archive-upload-button:focus-visible {
-    outline: 2px solid #287d46;
-    outline-offset: 4px;
+/* Destructive actions */
+#background-stream-panel #discard-archive-button,
+#prepared-stream-panel #discard-prepared-button {
+    background: transparent;
+    border: 1px solid var(--bs-discard);
+    color: var(--bs-discard);
+
+    &:hover:not(:disabled) {
+        background: var(--bs-discard);
+        color: var(--body-bg);
+    }
 }
 
-/* Disabled state */
-.field-archive input[type="submit"].default.archive-upload-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+#background-stream-panel #confirm-discard-button,
+#prepared-stream-panel #confirm-prepared-button.danger-action {
+    background: var(--bs-danger);
+    color: #fff;
+
+    &:hover:not(:disabled) { background: var(--bs-danger-hover); }
 }
 
-/* Hidden state */
-.field-archive input[type="submit"].default.archive-upload-button[hidden] {
+/* Respect application visibility state over Django display rules. */
+:is(#background-stream-panel, #prepared-stream-panel)[hidden],
+:is(#background-stream-panel, #prepared-stream-panel) [hidden],
+:is(.field-archive, .field-uploaded_at, .field-activated_at, .field-track_names, .submit-row)[hidden],
+.field-archive .archive-upload-button[hidden],
+.field-archive input[name="archive-clear"],
+.field-archive label[for="archive-clear_id"] {
     display: none !important;
 }
 
-/* Process uploaded archive button */
-#background-stream-panel .processing-actions button#process-archive-button {
-    background: #287d46 !important;
-    border-color: #287d46 !important;
-    color: #ffffff;
-    transition: background-color 150ms ease;
-}
-
-/* Hover and active states */
-#background-stream-panel .processing-actions button#process-archive-button:hover:not(:disabled),
-#background-stream-panel .processing-actions button#process-archive-button:active:not(:disabled) {
-    background: #20663a !important;
-    border-color: #20663a !important;
-}
-
-/* Keyboard focus */
-#process-archive-button:focus-visible {
-    outline: 2px solid #287d46;
-    outline-offset: 4px;
-}
-
-/* Disabled state */
-#process-archive-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* Process archive confirmation button */
-#process-archive-dialog #confirm-process-button {
-    background: #287d46;
-    border-color: #287d46;
-    color: #ffffff;
-}
-
-#process-archive-dialog #confirm-process-button:hover {
-    background: #20663a;
-    border-color: #20663a;
-}
-
-#process-archive-dialog #confirm-process-button:focus-visible {
-    outline: 2px solid #287d46;
-    outline-offset: 4px;
-}
-
-/* Activate background stream button */
-#prepared-stream-panel .prepared-stream-actions button#activate-stream-button {
-    background: #287d46 !important;
-    border-color: #287d46 !important;
-    color: #ffffff;
-    transition: background-color 150ms ease;
-}
-
-/* Hover and active states */
-#prepared-stream-panel .prepared-stream-actions button#activate-stream-button:hover:not(:disabled),
-#prepared-stream-panel .prepared-stream-actions button#activate-stream-button:active:not(:disabled) {
-    background: #20663a !important;
-    border-color: #20663a !important;
-}
-
-/* Keyboard focus */
-#activate-stream-button:focus-visible {
-    outline: 2px solid #287d46;
-    outline-offset: 4px;
-}
-
-/* Disabled state */
-#activate-stream-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* Activate background stream confirmation button */
-#prepared-stream-panel #confirm-prepared-button:not(.danger-action) {
-    background: #287d46 !important;
-    border-color: #287d46 !important;
-    color: #ffffff;
-    transition: background-color 150ms ease;
-}
-
-/* Hover state */
-#prepared-stream-panel #confirm-prepared-button:not(.danger-action):hover:not(:disabled) {
-    background: #20663a !important;
-    border-color: #20663a !important;
-}
-
-/* Keyboard focus */
-#prepared-stream-panel #confirm-prepared-button:not(.danger-action):focus-visible {
-    outline: 2px solid #287d46;
-    outline-offset: 4px;
+@media (prefers-reduced-motion: reduce) {
+    :is(#background-stream-panel, #prepared-stream-panel) button,
+    .field-archive .archive-upload-button,
+    .field-archive input[type="file"]::file-selector-button,
+    #processing-progress::-webkit-progress-value {
+        transition: none !important;
+    }
 }
