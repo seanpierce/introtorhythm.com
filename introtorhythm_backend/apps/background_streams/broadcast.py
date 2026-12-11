@@ -1,34 +1,34 @@
-"""
-Manage the dedicated background Ezstream broadcast.
+"""Manage the dedicated background Ezstream process on Linux.
 
-The background broadcast operates independently of scheduled
-show playback and temporary audio preparation processes.
+Scheduled shows and archive preparation are independent of this broadcast.
+Callers must hold the processing lock when starting or stopping Ezstream.
 """
 
 import json
 import os
+import select
 import signal
 import subprocess
 import threading
 import time
-
-from django.conf import settings
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
-from urllib.error import URLError
 
+from django.conf import settings
 
 
 EZSTREAM_BINARY = "/usr/bin/ezstream"
+STOP_TIMEOUT = 5
+VERIFY_TIMEOUT = 15
+VERIFY_REQUEST_TIMEOUT = 3
+VERIFY_RETRY_INTERVAL = 0.5
+VERIFY_SAMPLE_SIZE = 4096
 
 
 def get_broadcast_paths():
-    """
-    Return the background broadcast runtime paths.
-    """
+    """Return the runtime paths for the dedicated background broadcast."""
     root = Path(settings.BACKGROUND_STREAM_ROOT).resolve()
-
     return {
         "root": root,
         "config": root / "current" / "ezstream.xml",
@@ -38,206 +38,128 @@ def get_broadcast_paths():
 
 
 def get_boot_id():
-    """
-    Identify the current Linux boot session.
-    """
-    return Path(
-        "/proc/sys/kernel/random/boot_id"
-    ).read_text().strip()
+    """Identify the current Linux boot session."""
+    return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
 
 
 def get_process_start_time(pid):
-    """
-    Retrieve the Linux process start time from /proc.
-
-    The value represents clock ticks since system boot.
-    """
+    """Read process start time in clock ticks since boot (proc stat field 22)."""
     stat = Path(f"/proc/{pid}/stat").read_text()
-
-    fields = stat.rsplit(")", 1)[1].strip().split()
-
-    return int(fields[19])
+    # The process name may contain spaces or parentheses.
+    return int(stat.rsplit(")", 1)[1].split()[19])
 
 
-def pid_matches_background_process(
-    pid,
-    start_time,
-    boot_id,
-):
-    """
-    Verify that a process belongs to the managed background
-    broadcast.
-    """
-    if pid <= 1:
+def pid_matches_background_process(pid, start_time, boot_id):
+    """Match the recorded identity and dedicated Ezstream configuration."""
+    if type(pid) is not int or pid <= 1:
         return False
 
     paths = get_broadcast_paths()
-
+    proc = Path(f"/proc/{pid}")
     try:
-        if boot_id != get_boot_id():
+        if boot_id != get_boot_id() or get_process_start_time(pid) != start_time:
+            return False
+        if (proc / "exe").resolve(strict=True) != Path(EZSTREAM_BINARY).resolve():
             return False
 
-        if get_process_start_time(pid) != start_time:
-            return False
-
-        executable = Path(
-            f"/proc/{pid}/exe"
-        ).resolve(strict=True)
-
-        if executable != Path(EZSTREAM_BINARY).resolve():
-            return False
-
-        cmdline = Path(
-            f"/proc/{pid}/cmdline"
-        ).read_bytes()
-
-        arguments = os.fsdecode(
-            cmdline
-        ).rstrip("\x00").split("\x00")
-
+        arguments = os.fsdecode((proc / "cmdline").read_bytes()).rstrip("\x00").split("\x00")
         config_index = arguments.index("-c") + 1
-
         return (
             arguments[config_index] == str(paths["config"])
             and os.getpgid(pid) == pid
+            and get_process_start_time(pid) == start_time
         )
-
     except (OSError, ValueError, IndexError):
         return False
 
 
-def get_background_stream_pid():
-    """
-    Return the validated PID of the managed background
-    broadcast, or None when no valid process exists.
-    """
-    paths = get_broadcast_paths()
-
+def _read_process_identity():
+    """Read a well-formed PID record without asserting process ownership."""
     try:
-        identity = json.loads(
-            paths["pid"].read_text(encoding="utf-8")
-        )
+        identity = json.loads(get_broadcast_paths()["pid"].read_text(encoding="utf-8"))
+        if (
+            type(identity["pid"]) is int
+            and identity["pid"] > 1
+            and type(identity["start_time"]) is int
+            and isinstance(identity["boot_id"], str)
+        ):
+            return identity
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
-        pid = identity["pid"]
-        start_time = identity["start_time"]
-        boot_id = identity["boot_id"]
 
-        if type(pid) is not int:
-            return None
-
-        if type(start_time) is not int:
-            return None
-
-        if not isinstance(boot_id, str):
-            return None
-
-    except (
-        OSError,
-        ValueError,
-        KeyError,
-        TypeError,
+def get_background_stream_pid():
+    """Return the validated managed PID, or None if ownership cannot be verified."""
+    identity = _read_process_identity()
+    if identity and pid_matches_background_process(
+        identity["pid"], identity["start_time"], identity["boot_id"]
     ):
-        return None
-
-    if not pid_matches_background_process(
-        pid,
-        start_time,
-        boot_id,
-    ):
-        return None
-
-    return pid
+        return identity["pid"]
+    return None
 
 
 def is_background_stream_running():
-    """
-    Determine whether the managed broadcast process exists.
-    """
+    """Report managed process presence, not audio delivery."""
     return get_background_stream_pid() is not None
 
 
 def write_process_identity(pid):
-    """
-    Persist the broadcast process identity atomically.
-
-    Protect against partially written PID files.
-    """
+    """Atomically publish a private PID record that guards against PID reuse."""
     paths = get_broadcast_paths()
-
     identity = {
         "pid": pid,
         "start_time": get_process_start_time(pid),
         "boot_id": get_boot_id(),
     }
-
     temporary_path = None
-
     try:
         with NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=paths["root"],
-            prefix=".ezstream-pid-",
-            delete=False,
+            mode="w", encoding="utf-8", dir=paths["root"],
+            prefix=".ezstream-pid-", delete=False,
         ) as file:
             temporary_path = Path(file.name)
-
             os.fchmod(file.fileno(), 0o600)
-
             json.dump(identity, file, indent=4)
-
             file.flush()
             os.fsync(file.fileno())
-
         os.replace(temporary_path, paths["pid"])
-
     finally:
-        if temporary_path:
+        if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)
-
     return identity
 
 
+def _stop_child(process):
+    """Terminate and reap a child launched by this interpreter."""
+    if process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=STOP_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=STOP_TIMEOUT)
+
+
 def start_background_stream():
-    """
-    Launch the dedicated background Ezstream broadcast.
-
-    Caller must hold the processing lock.
-
-    Returns the PID of the newly launched process.
-    """
+    """Launch and identify Ezstream; caller must hold the processing lock."""
     paths = get_broadcast_paths()
-
     if is_background_stream_running():
-        raise RuntimeError(
-            "The background stream is already running."
-        )
-
+        raise RuntimeError("The background stream is already running.")
     if not paths["config"].is_file():
-        raise FileNotFoundError(
-            "The background stream configuration does not exist."
-        )
-
+        raise FileNotFoundError("The background stream configuration does not exist.")
     if not os.access(EZSTREAM_BINARY, os.X_OK):
-        raise RuntimeError(
-            "The Ezstream executable is unavailable."
-        )
+        raise RuntimeError("The Ezstream executable is unavailable.")
 
     paths["pid"].unlink(missing_ok=True)
-
     with open(
-        paths["log"],
-        "ab",
+        paths["log"], "ab",
         opener=lambda name, flags: os.open(name, flags, 0o600),
     ) as log_file:
         os.fchmod(log_file.fileno(), 0o600)
-
         process = subprocess.Popen(
-            [
-                EZSTREAM_BINARY,
-                "-c",
-                str(paths["config"]),
-            ],
+            [EZSTREAM_BINARY, "-c", str(paths["config"])],
             cwd=str(paths["root"]),
             stdin=subprocess.DEVNULL,
             stdout=log_file,
@@ -248,168 +170,124 @@ def start_background_stream():
 
     try:
         write_process_identity(process.pid)
-
         if process.poll() is not None:
-            raise RuntimeError(
-                "Ezstream exited immediately after startup."
-            )
-
+            raise RuntimeError("Ezstream exited immediately after startup.")
         if get_background_stream_pid() != process.pid:
-            raise RuntimeError(
-                "Unable to validate the broadcast process."
-            )
-
+            raise RuntimeError("Unable to validate the broadcast process.")
+        # Reap the child if this interpreter remains alive after launch.
+        threading.Thread(target=process.wait, daemon=True).start()
     except BaseException:
-        if process.poll() is None:
-            process.terminate()
-
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
-
+        # Retain the identity if termination fails, for subsequent recovery.
+        _stop_child(process)
         paths["pid"].unlink(missing_ok=True)
-
         raise
-
-    threading.Thread(
-        target=process.wait,
-        daemon=True,
-    ).start()
-
     return process.pid
 
 
+def _wait_for_exit(pid_fd, timeout):
+    """Wait for the kernel to report exit of the exact process held by pidfd."""
+    poller = select.poll()
+    poller.register(pid_fd, select.POLLIN)
+    events = poller.poll(round(timeout * 1000))
+    for _, event in events:
+        if event & (select.POLLERR | select.POLLNVAL):
+            raise RuntimeError("Unable to monitor the broadcast process descriptor.")
+        if event & (select.POLLIN | select.POLLHUP):
+            return True
+    return False
+
+
+def _signal_and_wait(pid_fd, sig):
+    """Signal the exact managed process and wait for actual termination."""
+    try:
+        signal.pidfd_send_signal(pid_fd, sig)
+    except ProcessLookupError:
+        return True
+    return _wait_for_exit(pid_fd, STOP_TIMEOUT)
+
+
 def stop_background_stream():
-    """
-    Gracefully terminate the managed background broadcast.
+    """Stop the managed process, escalating if needed; caller holds the lock.
 
-    Caller must hold the processing lock.
-
-    Returns True if a managed broadcast was stopped,
-    or False if no managed broadcast was running.
+    Return True if stopped, or False if no validated managed process exists.
+    Never signal a process solely because its numeric PID matches a record.
     """
     paths = get_broadcast_paths()
-
-    pid = get_background_stream_pid()
-
-    if pid is None:
+    identity = _read_process_identity()
+    if not identity or not pid_matches_background_process(
+        identity["pid"], identity["start_time"], identity["boot_id"]
+    ):
         paths["pid"].unlink(missing_ok=True)
         return False
 
+    pid = identity["pid"]
     try:
         pid_fd = os.pidfd_open(pid)
-
     except ProcessLookupError:
         paths["pid"].unlink(missing_ok=True)
         return False
 
     try:
-        # Revalidate ownership after obtaining the descriptor.
-        if get_background_stream_pid() != pid:
-            raise RuntimeError(
-                "Broadcast process identity changed."
-            )
-
-        try:
-            signal.pidfd_send_signal(
-                pid_fd,
-                signal.SIGTERM,
-            )
-
-        except ProcessLookupError:
-            pass
-
-        deadline = time.monotonic() + 5
-
-        while get_background_stream_pid() == pid:
-            if time.monotonic() >= deadline:
-                break
-
-            time.sleep(0.1)
-
-        if get_background_stream_pid() == pid:
-            try:
-                signal.pidfd_send_signal(
-                    pid_fd,
-                    signal.SIGKILL,
-                )
-
-            except ProcessLookupError:
-                pass
-
-        deadline = time.monotonic() + 5
-
-        while get_background_stream_pid() == pid:
-            if time.monotonic() >= deadline:
-                raise RuntimeError(
-                    "Unable to stop the background broadcast."
-                )
-
-            time.sleep(0.1)
-
+        # Recheck the original identity after opening the kernel descriptor.
+        if not pid_matches_background_process(pid, identity["start_time"], identity["boot_id"]):
+            if not _wait_for_exit(pid_fd, 0):
+                raise RuntimeError("Broadcast process identity changed.")
+        elif not _signal_and_wait(pid_fd, signal.SIGTERM):
+            if not _signal_and_wait(pid_fd, signal.SIGKILL):
+                raise RuntimeError("Unable to stop the background broadcast.")
     finally:
         os.close(pid_fd)
 
     paths["pid"].unlink(missing_ok=True)
-
     return True
 
 
-def verify_background_stream(timeout=15):
-    """
-    Verify that the managed background broadcast is running
-    and Icecast is delivering MP3 data.
+def verify_background_stream(timeout=VERIFY_TIMEOUT):
+    """Check managed process continuity and MP3 delivery from the Icecast mount.
 
-    Raise RuntimeError if verification fails.
+    This is a delivery probe, not proof of source ownership or audio identity.
+    Network timeouts apply to socket operations rather than an absolute deadline.
     """
+    if timeout <= 0:
+        raise ValueError("Playback verification timeout must be positive.")
+
     host = settings.EZSTREAM_HOST
     port = settings.EZSTREAM_PORT
-    mountpoint = settings.BACKGROUND_MOUNTPOINT
-
-    url = f"http://{host}:{port}/{mountpoint.lstrip('/')}"
-
+    mountpoint = settings.BACKGROUND_MOUNTPOINT.lstrip("/")
+    url = f"http://{host}:{port}/{mountpoint}"
     deadline = time.monotonic() + timeout
-    last_error = None
+    identity = _read_process_identity()
+    if not identity or not pid_matches_background_process(
+        identity["pid"], identity["start_time"], identity["boot_id"]
+    ):
+        raise RuntimeError("The background broadcast process is not running.")
 
-    while time.monotonic() < deadline:
+    def same_process_running():
+        return pid_matches_background_process(
+            identity["pid"], identity["start_time"], identity["boot_id"]
+        )
 
-        if not is_background_stream_running():
-            raise RuntimeError(
-                "The background broadcast process is not running."
-            )
-
+    last_error = "Verification deadline expired."
+    while (remaining := deadline - time.monotonic()) > 0:
+        if not same_process_running():
+            raise RuntimeError("The background broadcast stopped during verification.")
         try:
-            remaining = deadline - time.monotonic()
-
-            with urlopen(
-                url,
-                timeout=min(3, remaining),
-            ) as response:
-
+            with urlopen(url, timeout=min(VERIFY_REQUEST_TIMEOUT, remaining)) as response:
                 content_type = response.headers.get_content_type()
-
                 if content_type != "audio/mpeg":
-                    raise RuntimeError(
-                        f"Unexpected stream content type: {content_type}"
-                    )
+                    raise RuntimeError(f"Unexpected stream content type: {content_type}")
+                audio_data = response.read(VERIFY_SAMPLE_SIZE)
+                if len(audio_data) != VERIFY_SAMPLE_SIZE:
+                    raise RuntimeError(f"Incomplete audio sample: {len(audio_data)} bytes.")
+            if not same_process_running():
+                raise RuntimeError("The background broadcast stopped during verification.")
+            if time.monotonic() <= deadline:
+                return True
+            last_error = "Audio sample arrived after the verification deadline."
+        except (OSError, RuntimeError) as exception:
+            last_error = str(exception)
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            time.sleep(min(VERIFY_RETRY_INTERVAL, remaining))
 
-                audio_data = response.read(4096)
-
-                if len(audio_data) == 4096:
-                    if is_background_stream_running():
-                        return True
-
-                    raise RuntimeError(
-                        "The broadcast stopped during verification."
-                    )
-
-        except (URLError, OSError, RuntimeError) as exception:
-            last_error = exception
-
-        time.sleep(0.5)
-
-    raise RuntimeError(
-        f"Unable to verify background stream playback: {last_error}"
-    )
+    raise RuntimeError(f"Unable to verify background stream playback: {last_error}")
