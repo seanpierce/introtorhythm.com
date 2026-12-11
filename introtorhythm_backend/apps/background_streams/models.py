@@ -6,10 +6,10 @@ pending replacement. Preparation does not modify active stream
 metadata until activation succeeds.
 """
 
-from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.core.validators import FileExtensionValidator
 from django.db import models
+
+from .storage import get_archive_storage
 
 
 ARCHIVE_HELP_TEXT = (
@@ -34,9 +34,7 @@ class BackgroundStream(models.Model):
     # Uploaded archive
     archive = models.FileField(
         verbose_name="Upload new ZIP archive to stream",
-        storage=FileSystemStorage(
-            location=settings.BACKGROUND_STREAM_ROOT,
-        ),
+        storage=get_archive_storage,
         upload_to="temp/uploads/",
         validators=[FileExtensionValidator(["zip"])],
         max_length=500,
