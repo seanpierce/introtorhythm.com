@@ -6,9 +6,21 @@ from django.utils import timezone
 from django.db import transaction
 from pathlib import Path
 
-from .broadcast import start_background_stream, stop_background_stream, is_background_stream_running, verify_background_stream
-from .locks import processing_lock
-from .services import validate_prepared_stream, generate_playlist, generate_ezstream_config
+from .broadcast import (
+    start_background_stream,
+    stop_background_stream,
+    is_background_stream_running,
+    verify_background_stream
+    )
+from .locks import processing_lock, inherited_processing_lock
+from .services import (
+    cleanup_prepared_files,
+    validate_prepared_stream,
+    generate_playlist,
+    generate_ezstream_config,
+    safely_cleanup_orphaned_archives
+)
+from .status import reset_processing_status
 
 
 logger = logging.getLogger(__name__)
@@ -138,7 +150,7 @@ def rollback_promoted_assets(root):
     rollback_dir.rmdir()
 
 
-def activate_background_stream(background_stream):
+def activate_background_stream(background_stream, lock_fd=None):
     """
     Activate a prepared background stream.
 
@@ -151,7 +163,13 @@ def activate_background_stream(background_stream):
     temp_dir = root / "temp"
     rollback_dir = root / "rollback"
 
-    with processing_lock():
+    lock = (
+        processing_lock()
+        if lock_fd is None
+        else inherited_processing_lock(lock_fd)
+    )
+
+    with lock:
         background_stream.refresh_from_db()
 
         files = validate_prepared_stream(background_stream)
@@ -270,6 +288,15 @@ def activate_background_stream(background_stream):
                 "filesystem cleanup failed."
             )
 
+        try:
+            reset_processing_status()
+
+        except OSError:
+            logger.exception(
+                "Activation succeeded, but processing status "
+                "could not be reset."
+            )
+
         logger.info(
             "Background stream activated successfully. "
             "PID: %s, tracks: %s",
@@ -282,3 +309,51 @@ def activate_background_stream(background_stream):
             "track_count": len(files),
             "activated_at": background_stream.activated_at,
         }
+
+
+def discard_prepared_stream(background_stream):
+    """
+    Discard prepared replacement assets without modifying
+    the currently active background stream.
+    """
+    root = Path(settings.BACKGROUND_STREAM_ROOT)
+
+    with processing_lock():
+        background_stream.refresh_from_db()
+
+        if (root / "rollback").exists():
+            raise RuntimeError(
+                "An unresolved rollback directory exists."
+            )
+
+        if background_stream.archive:
+            raise ValueError(
+                "An uploaded archive is awaiting processing."
+            )
+
+        if not background_stream.pending_track_names:
+            raise ValueError(
+                "No prepared replacement exists."
+            )
+
+        if transaction.get_connection().in_atomic_block:
+            raise RuntimeError(
+                "Discard must run outside an existing "
+                "database transaction."
+            )
+
+        # Invalidate the replacement before deleting its files.
+        background_stream.pending_track_names = ""
+        background_stream.pending_uploaded_at = None
+
+        background_stream.save(update_fields=[
+            "pending_track_names",
+            "pending_uploaded_at",
+        ])
+
+        cleanup_prepared_files()
+        safely_cleanup_orphaned_archives(background_stream)
+
+        reset_processing_status()
+
+        logger.info("Prepared background stream discarded.")

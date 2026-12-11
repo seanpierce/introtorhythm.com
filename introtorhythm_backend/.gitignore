@@ -8,7 +8,8 @@ static/
 */uploads/scheduler/*
 !*/uploads/scheduler/.gitkeep
 
-# Background stream generated assets
+# Background stream generated assets and custom template code
 /uploads/background_streams/**/*
 !/uploads/background_streams/**/
 !/uploads/background_streams/**/.gitkeep
+!/apps/background_streams/static

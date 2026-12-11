@@ -131,13 +131,6 @@
     display: none !important;
 }
 
-.form-row.field-archive legend,
-.form-row.field-uploaded_at label,
-.form-row.field-track_names label {
-    width: 230px;
-    font-weight: bold;
-}
-
 .form-row.field-archive .help {
     max-width: 700px;
     margin-top: 12px;
@@ -191,7 +184,7 @@ html[data-theme="dark"] #background-stream-panel {
 
 /* Discard archive confirmation dialog */
 
-#discard-archive-dialog {
+:is(#discard-archive-dialog, #process-archive-dialog) {
     width: min(480px, calc(100vw - 48px));
     padding: 0;
     border: 1px solid var(--hairline-color);
@@ -201,11 +194,11 @@ html[data-theme="dark"] #background-stream-panel {
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
 
-#discard-archive-dialog::backdrop {
+:is(#discard-archive-dialog, #process-archive-dialog)::backdrop {
     background: rgba(0, 0, 0, 0.65);
 }
 
-#discard-archive-dialog h2 {
+:is(#discard-archive-dialog, #process-archive-dialog) h2 {
     margin: 0;
     padding: 16px 20px;
     background: var(--darkened-bg);
@@ -363,15 +356,16 @@ html[data-theme="dark"] #prepared-stream-panel {
 }
 
 /* Consistent readonly field labels */
-.field-archive label,
+.field-archive legend,
 .field-uploaded_at label,
 .field-activated_at label,
 .field-track_names label {
     width: 230px;
+    font-weight: bold;
 }
 
 @media (max-width: 767px) {
-    .field-archive label,
+    .field-archive legend,
     .field-uploaded_at label,
     .field-activated_at label,
     .field-track_names label {
@@ -386,4 +380,225 @@ html[data-theme="dark"] #prepared-stream-panel {
 .field-track_names[hidden],
 .submit-row[hidden] {
     display: none !important;
+}
+
+/* Prepared replacement confirmation and feedback */
+#prepared-operation-dialog {
+    width: min(480px, calc(100vw - 48px));
+    padding: 0;
+    border: 1px solid var(--hairline-color);
+    border-radius: 8px;
+    background: var(--body-bg);
+    color: var(--body-fg);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+#prepared-operation-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+}
+
+#prepared-operation-dialog h2 {
+    margin: 0;
+    padding: 16px 20px;
+    background: var(--darkened-bg);
+    color: var(--body-fg);
+    font-size: 16px;
+    font-weight: 600;
+    text-transform: none;
+}
+
+#prepared-stream-panel #confirm-prepared-button.danger-action {
+    background: #b91c1c;
+    color: #fff;
+}
+
+#prepared-stream-panel #confirm-prepared-button.danger-action:hover {
+    background: #991b1b;
+}
+
+#prepared-operation-status {
+    margin: 16px 0;
+    padding: 12px;
+    border: 1px solid var(--hairline-color);
+    border-radius: 4px;
+    background: var(--darkened-bg);
+    font-weight: 500;
+}
+
+#prepared-operation-error {
+    margin: 16px 0;
+}
+
+/* Native archive file input */
+.field-archive input[type="file"] {
+    color: var(--body-quiet-color);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* File selection button */
+.field-archive input[type="file"]::file-selector-button {
+    padding: 10px 16px;
+    margin-right: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--darkened-bg);
+    color: var(--body-fg);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
+}
+
+/* Hover state */
+.field-archive input[type="file"]:not(:disabled):hover::file-selector-button {
+    background: var(--selected-bg);
+    border-color: var(--body-quiet-color);
+}
+
+/* Keyboard focus */
+.field-archive input[type="file"]:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+/* Disabled state */
+.field-archive input[type="file"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.field-archive input[type="file"]:disabled::file-selector-button {
+    cursor: not-allowed;
+}
+
+/* Archive upload button */
+.field-archive input[type="submit"].default.archive-upload-button {
+    margin-left: 12px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 4px;
+    background-color: #287d46;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+/* Hover state */
+.field-archive input[type="submit"].default.archive-upload-button:hover:not(:disabled) {
+    background-color: #20663a;
+}
+
+/* Keyboard focus */
+.field-archive input[type="submit"].default.archive-upload-button:focus-visible {
+    outline: 2px solid #287d46;
+    outline-offset: 4px;
+}
+
+/* Disabled state */
+.field-archive input[type="submit"].default.archive-upload-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Hidden state */
+.field-archive input[type="submit"].default.archive-upload-button[hidden] {
+    display: none !important;
+}
+
+/* Process uploaded archive button */
+#background-stream-panel .processing-actions button#process-archive-button {
+    background: #287d46 !important;
+    border-color: #287d46 !important;
+    color: #ffffff;
+    transition: background-color 150ms ease;
+}
+
+/* Hover and active states */
+#background-stream-panel .processing-actions button#process-archive-button:hover:not(:disabled),
+#background-stream-panel .processing-actions button#process-archive-button:active:not(:disabled) {
+    background: #20663a !important;
+    border-color: #20663a !important;
+}
+
+/* Keyboard focus */
+#process-archive-button:focus-visible {
+    outline: 2px solid #287d46;
+    outline-offset: 4px;
+}
+
+/* Disabled state */
+#process-archive-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Process archive confirmation button */
+#process-archive-dialog #confirm-process-button {
+    background: #287d46;
+    border-color: #287d46;
+    color: #ffffff;
+}
+
+#process-archive-dialog #confirm-process-button:hover {
+    background: #20663a;
+    border-color: #20663a;
+}
+
+#process-archive-dialog #confirm-process-button:focus-visible {
+    outline: 2px solid #287d46;
+    outline-offset: 4px;
+}
+
+/* Activate background stream button */
+#prepared-stream-panel .prepared-stream-actions button#activate-stream-button {
+    background: #287d46 !important;
+    border-color: #287d46 !important;
+    color: #ffffff;
+    transition: background-color 150ms ease;
+}
+
+/* Hover and active states */
+#prepared-stream-panel .prepared-stream-actions button#activate-stream-button:hover:not(:disabled),
+#prepared-stream-panel .prepared-stream-actions button#activate-stream-button:active:not(:disabled) {
+    background: #20663a !important;
+    border-color: #20663a !important;
+}
+
+/* Keyboard focus */
+#activate-stream-button:focus-visible {
+    outline: 2px solid #287d46;
+    outline-offset: 4px;
+}
+
+/* Disabled state */
+#activate-stream-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Activate background stream confirmation button */
+#prepared-stream-panel #confirm-prepared-button:not(.danger-action) {
+    background: #287d46 !important;
+    border-color: #287d46 !important;
+    color: #ffffff;
+    transition: background-color 150ms ease;
+}
+
+/* Hover state */
+#prepared-stream-panel #confirm-prepared-button:not(.danger-action):hover:not(:disabled) {
+    background: #20663a !important;
+    border-color: #20663a !important;
+}
+
+/* Keyboard focus */
+#prepared-stream-panel #confirm-prepared-button:not(.danger-action):focus-visible {
+    outline: 2px solid #287d46;
+    outline-offset: 4px;
 }

@@ -17,8 +17,7 @@ class BackgroundStream(models.Model):
             "* Supported formats: MP3, WAV, AIFF, AIF, FLAC, M4A, AAC, OGG, OPUS and WMA.\n"
             "* All tracks will be converted to stereo MP3 (44.1 kHz, 128 kbps CBR).\n"
             "* Artist and title metadata will be preserved where available, and embedded artwork will be removed.\n"
-            "* The new playlist will be prepared without interrupting the current stream.\n\n"
-            "<strong>After you select your ZIP, click save to access the processing menu.</strong>"
+            "* The new playlist will be prepared without interrupting the current stream."
         ),
     )
 

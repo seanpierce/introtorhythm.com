@@ -1,29 +1,19 @@
-
 {% extends "admin/change_form.html" %}
 {% load static %}
 
 {% block extrahead %}
     {{ block.super }}
-    <script
-        src="{% static 'background_streams/js/admin.js' %}"
-        defer
-    ></script>
+    <script src="{% static 'background_streams/js/admin.js' %}" defer></script>
 {% endblock %}
 
 {% block extrastyle %}
     {{ block.super }}
-    <link
-        rel="stylesheet"
-        href="{% static 'background_streams/css/admin.css' %}"
-    >
+    <link rel="stylesheet" href="{% static 'background_streams/css/admin.css' %}">
 {% endblock %}
 
 {% block field_sets %}
-
     {% if original %}
-
         <!-- Background stream preparation panel -->
-
         <div
             id="background-stream-panel"
             class="module"
@@ -33,89 +23,53 @@
             hidden
         >
             <h2>Background stream preparation</h2>
-
             <div class="background-stream-content">
-
                 <div class="processing-status-row">
-                    <p id="processing-status" role="status">
-                        Checking processing status...
-                    </p>
-
+                    <p id="processing-status" role="status">Checking processing status...</p>
                     <span id="processing-percentage">0%</span>
                 </div>
-
-                <progress
-                    id="processing-progress"
-                    value="0"
-                    max="100"
-                ></progress>
-
+                <progress id="processing-progress" value="0" max="100"></progress>
                 <p id="processing-count"></p>
-
                 <p id="processing-track"></p>
-
-                <p
-                    id="processing-notice"
-                    class="help"
-                ></p>
-
-                <p
-                    id="processing-error"
-                    class="errornote"
-                    role="alert"
-                    hidden
-                ></p>
+                <p id="processing-notice" class="help"></p>
+                <p id="processing-error" class="errornote" role="alert" hidden></p>
 
                 {% if has_change_permission %}
-
                     <div class="processing-actions">
-                        <button
-                            type="button"
-                            id="process-archive-button"
-                            class="button"
-                            disabled
-                        >
+                        <button type="button" id="process-archive-button" class="button" disabled>
                             Process uploaded archive
                         </button>
-
-                        <button
-                            type="button"
-                            id="discard-archive-button"
-                            class="button"
-                            hidden
-                            disabled
-                        >
+                        <button type="button" id="discard-archive-button" class="button" hidden disabled>
                             Discard archive
                         </button>
                     </div>
-
                     <dialog
-                        id="discard-archive-dialog"
-                        aria-labelledby="discard-dialog-title"
-                        aria-describedby="discard-dialog-description"
+                        id="process-archive-dialog"
+                        aria-labelledby="process-dialog-title"
+                        aria-describedby="process-dialog-description"
                     >
-                        <h2 id="discard-dialog-title">
-                            Discard uploaded archive?
+                        <h2 id="process-dialog-title">
+                            Process uploaded archive?
                         </h2>
 
                         <div class="discard-dialog-content">
-                            <p id="discard-dialog-description">
-                                The uploaded ZIP archive will be permanently
-                                deleted and the pending preparation will be
-                                cancelled.
+                            <p id="process-dialog-description">
+                                The uploaded ZIP archive will be extracted,
+                                and its audio files will be converted and
+                                prepared for streaming.
                             </p>
 
                             <p>
                                 <strong>
-                                    Your existing background stream and its
-                                    track listing will remain unaffected.
+                                    Your current background stream will remain
+                                    unaffected during preparation.
                                 </strong>
                             </p>
 
                             <div class="discard-dialog-actions">
                                 <button
                                     type="button"
-                                    id="cancel-discard-button"
+                                    id="cancel-process-button"
                                     class="button"
                                     autofocus
                                 >
@@ -124,95 +78,83 @@
 
                                 <button
                                     type="button"
-                                    id="confirm-discard-button"
+                                    id="confirm-process-button"
                                     class="button"
                                 >
-                                    Discard archive
+                                    Process archive
                                 </button>
                             </div>
                         </div>
                     </dialog>
-
+                    <dialog id="discard-archive-dialog" aria-labelledby="discard-dialog-title" aria-describedby="discard-dialog-description">
+                        <h2 id="discard-dialog-title">Discard uploaded archive?</h2>
+                        <div class="discard-dialog-content">
+                            <p id="discard-dialog-description">
+                                The uploaded ZIP archive will be permanently deleted and the pending preparation will be cancelled.
+                            </p>
+                            <p><strong>Your existing background stream and its track listing will remain unaffected.</strong></p>
+                            <div class="discard-dialog-actions">
+                                <button type="button" id="cancel-discard-button" class="button" autofocus>Cancel</button>
+                                <button type="button" id="confirm-discard-button" class="button">Discard archive</button>
+                            </div>
+                        </div>
+                    </dialog>
                 {% endif %}
 
-                <button
-                    type="button"
-                    id="refresh-stream-button"
-                    class="button"
-                    hidden
-                >
-                    Refresh page
-                </button>
-
+                <button type="button" id="refresh-stream-button" class="button" hidden>Refresh page</button>
             </div>
         </div>
 
         <!-- Prepared replacement stream panel -->
-
         <div
             id="prepared-stream-panel"
             class="module"
+            data-activate-url="{% url 'admin:background_streams_activate' %}"
+            data-discard-url="{% url 'admin:background_streams_discard_prepared' %}"
             hidden
         >
             <h2>Prepared replacement stream</h2>
-
             <div class="prepared-stream-content">
-
                 <div class="prepared-stream-status">
                     <span class="prepared-status-indicator"></span>
-
                     <strong>Ready for activation</strong>
                 </div>
-
                 <p id="prepared-stream-count"></p>
-
-                <p
-                    id="prepared-stream-uploaded-at"
-                    class="help"
-                    hidden
-                ></p>
-
-                <div
-                    id="prepared-stream-track-list"
-                    class="prepared-stream-track-list"
-                ></div>
-
+                <p id="prepared-stream-uploaded-at" class="help" hidden></p>
+                <div id="prepared-stream-track-list" class="prepared-stream-track-list"></div>
                 <p class="help">
-                    Activate the prepared replacement to begin streaming
-                    these tracks, or discard it to upload a different archive.
-                    Your current background stream will remain unaffected
-                    until activation.
+                    Activate the prepared replacement to begin streaming these tracks,
+                    or discard it to upload a different archive. Your current background
+                    stream will remain unaffected until activation.
                 </p>
+                <p id="prepared-operation-status" role="status" hidden></p>
+                <p id="prepared-operation-error" class="errornote" role="alert" hidden></p>
 
                 {% if has_change_permission %}
-
                     <div class="prepared-stream-actions">
-                        <button
-                            type="button"
-                            id="activate-stream-button"
-                            class="button"
-                            disabled
-                        >
+                        <button type="button" id="activate-stream-button" class="button" disabled>
                             Activate background stream
                         </button>
-
-                        <button
-                            type="button"
-                            id="discard-prepared-button"
-                            class="button"
-                            disabled
-                        >
+                        <button type="button" id="discard-prepared-button" class="button" disabled>
                             Discard replacement
                         </button>
                     </div>
-
+                    <dialog id="prepared-operation-dialog" aria-labelledby="prepared-dialog-title" aria-describedby="prepared-dialog-description">
+                        <h2 id="prepared-dialog-title"></h2>
+                        <div class="discard-dialog-content">
+                            <p id="prepared-dialog-description"></p>
+                            <div class="discard-dialog-actions">
+                                <button type="button" id="cancel-prepared-button" class="button" autofocus>Cancel</button>
+                                <button type="button" id="confirm-prepared-button" class="button">Confirm</button>
+                            </div>
+                        </div>
+                    </dialog>
                 {% endif %}
-
             </div>
         </div>
-
     {% endif %}
-
     {{ block.super }}
-
 {% endblock %}
+
+{% block submit_buttons_top %}{% endblock %}
+{% block submit_buttons_bottom %}{% endblock %}
