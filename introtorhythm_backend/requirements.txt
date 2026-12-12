@@ -19,3 +19,4 @@ redis==6.4.0
 sqlparse==0.5.3
 typing_extensions==4.15.0
 tzdata==2025.2
+django-background-streams @ git+https://github.com/seanpierce/django-background-streams.git@v0.1.1

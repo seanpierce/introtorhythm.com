@@ -3,3 +3,6 @@ __pycache__
 venv
 static/
 .env
+
+# Background stream runtime files
+/uploads/background_streams

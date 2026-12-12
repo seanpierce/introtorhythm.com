@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
     'tinymce',
+    "background_streams.apps.BackgroundStreamsConfig",
     'api',
     'schedule',
     'content',
@@ -66,10 +67,19 @@ INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY")
 
 EZSTREAM_SCHEDULER_DIR = os.path.join(BASE_DIR, "uploads", "scheduler")
 EZSTREAM_HOST = os.getenv("EZSTREAM_HOST", "127.0.0.1")
-EZSTREAM_PORT = 8000
+EZSTREAM_PORT = int(os.getenv("EZSTREAM_PORT", "8000"))
 EZSTREAM_PASSWORD = os.getenv("EZSTREAM_PASSWORD")
 EZSTREAM_MOUNTPOINT = "/scheduler"
 EZSTREAM_FORMAT = "MP3"
+
+# Background streams
+BACKGROUND_STREAM_ROOT = os.path.join(
+    BASE_DIR, "uploads", "background_streams"
+)
+
+BACKGROUND_MOUNTPOINT = os.environ.get(
+    "BACKGROUND_MOUNTPOINT", "/background-test"
+)
 
 REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': [
