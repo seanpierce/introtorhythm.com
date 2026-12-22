@@ -51,7 +51,7 @@ INSTALLED_APPS = [
     'api',
     'schedule',
     'content',
-    'admin_monitoring',
+    'django_sysmon',
 ]
 
 MIDDLEWARE = [
