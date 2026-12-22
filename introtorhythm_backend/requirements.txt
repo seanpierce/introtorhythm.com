@@ -1,7 +1,7 @@
 asgiref==3.9.1
 async-timeout==5.0.1
 Django==6.0.6
--e git+https://github.com/seanpierce/django-background-streams.git@914a3ce587391a31fef5d918cccc1aa869561c5f#egg=django_background_streams
+django-background-streams @ git+https://github.com/seanpierce/django-background-streams.git@v0.1.3
 django-ckeditor==6.7.3
 django-cors-headers==4.7.0
 django-js-asset==3.1.2
