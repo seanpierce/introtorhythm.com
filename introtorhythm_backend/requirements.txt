@@ -18,6 +18,7 @@ psycopg2-binary==2.9.10
 python-dotenv==1.2.1
 pytz==2025.2
 redis==6.4.0
+seanpierce-sysmon==0.2.0
 sqlparse==0.5.3
 typing_extensions==4.15.0
 tzdata==2025.2
