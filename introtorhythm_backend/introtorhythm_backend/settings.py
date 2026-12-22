@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'api',
     'schedule',
     'content',
+    'admin_monitoring',
 ]
 
 MIDDLEWARE = [
