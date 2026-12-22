@@ -1,10 +1,10 @@
 from django.contrib import admin
-
+from unfold.admin import ModelAdmin
 from .models import About, Connections, MarqueeText
 
 #region About
 
-class AboutAdmin(admin.ModelAdmin):
+class AboutAdmin(ModelAdmin):
     def has_add_permission(self, request):
         """
         Ensure only one record can be added.
@@ -23,7 +23,7 @@ admin.site.register(About, AboutAdmin)
 
 #region Connections
 
-class ConnectionsAdmin(admin.ModelAdmin):
+class ConnectionsAdmin(ModelAdmin):
     def has_add_permission(self, request):
         """
         Ensure only one record can be added.
@@ -42,7 +42,7 @@ admin.site.register(Connections, ConnectionsAdmin)
 
 #region MarqueeText
 
-class MarqueeTextAdmin(admin.ModelAdmin):
+class MarqueeTextAdmin(ModelAdmin):
     def has_add_permission(self, request):
         """
         Ensure only one record can be added.

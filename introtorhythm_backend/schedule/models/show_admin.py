@@ -1,10 +1,10 @@
-from django.contrib import admin
 from django.utils.html import format_html
 from schedule.helpers import TIMES
 from .show_filter import ShowFilter
+from unfold.admin import ModelAdmin
 
 
-class ShowAdmin(admin.ModelAdmin):
+class ShowAdmin(ModelAdmin):
     search_fields = ['title', 'info']
     list_filter = [ShowFilter, 'active']
     list_display = ['title', 'date', 'start_time', 'get_formatted_end_time', 'image_tag']
