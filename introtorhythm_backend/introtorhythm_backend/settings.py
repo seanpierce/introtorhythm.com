@@ -51,7 +51,7 @@ INSTALLED_APPS = [
     'api',
     'schedule',
     'content',
-    'admin_monitoring',
+    "django_sysmon",
 ]
 
 MIDDLEWARE = [
@@ -75,6 +75,12 @@ EZSTREAM_PORT = int(os.getenv("EZSTREAM_PORT", "8000"))
 EZSTREAM_PASSWORD = os.getenv("EZSTREAM_PASSWORD")
 EZSTREAM_MOUNTPOINT = "/scheduler"
 EZSTREAM_FORMAT = "MP3"
+
+DJANGO_SYSMON = {
+    "REFRESH_INTERVAL": 3,
+    "HISTORY_DURATION": 600,
+    "CPU_INTERVAL": 0.25,
+}
 
 # Background streams
 BACKGROUND_STREAM_ROOT = os.path.join(

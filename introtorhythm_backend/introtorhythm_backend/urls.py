@@ -1,12 +1,10 @@
 from django.contrib import admin
 from django.urls import path, include
 
-from admin_monitoring.views import system_metrics
-
-admin.site.index_template = "admin_monitoring/index.html"
+admin.site.index_template = "django_sysmon/index.html"
 
 urlpatterns = [
-    path("admin/system-metrics/", system_metrics, name="system_metrics"),
+    path("admin/sysmon/", include("django_sysmon.urls")),
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),
 ]
