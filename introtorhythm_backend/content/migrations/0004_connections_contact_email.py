@@ -6,13 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('content', '0003_connections_call_in_number'),
+        ("content", "0003_connections_call_in_number"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='connections',
-            name='contact_email',
-            field=models.EmailField(blank=True, help_text='Contact email address', max_length=254, null=True),
+            model_name="connections",
+            name="contact_email",
+            field=models.EmailField(
+                blank=True, help_text="Contact email address", max_length=254, null=True
+            ),
         ),
     ]

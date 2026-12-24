@@ -9,6 +9,7 @@ class InternalService:
     """
     Lightweight authenticated principal representing an internal service.
     """
+
     is_authenticated = True
 
 

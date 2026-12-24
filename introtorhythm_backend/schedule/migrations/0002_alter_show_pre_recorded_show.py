@@ -8,13 +8,23 @@ import pathlib
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('schedule', '0001_initial'),
+        ("schedule", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='show',
-            name='pre_recorded_show',
-            field=models.FileField(blank=True, help_text='Optional upload field for pre-recorded shows. Files MUST be in MP3 format.', max_length=500, storage=django.core.files.storage.FileSystemStorage(location=pathlib.PurePosixPath('/home/seanpierce/www/staging.introtorhythm.com/introtorhythm_backend')), upload_to='uploads/scheduler/'),
+            model_name="show",
+            name="pre_recorded_show",
+            field=models.FileField(
+                blank=True,
+                help_text="Optional upload field for pre-recorded shows. Files MUST be in MP3 format.",
+                max_length=500,
+                storage=django.core.files.storage.FileSystemStorage(
+                    location=pathlib.PurePosixPath(
+                        "/home/seanpierce/www/staging.introtorhythm.com/introtorhythm_backend"
+                    )
+                ),
+                upload_to="uploads/scheduler/",
+            ),
         ),
     ]

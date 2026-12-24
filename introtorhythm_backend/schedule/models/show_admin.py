@@ -5,11 +5,17 @@ from unfold.admin import ModelAdmin
 
 
 class ShowAdmin(ModelAdmin):
-    search_fields = ['title', 'info']
-    list_filter = [ShowFilter, 'active']
-    list_display = ['title', 'date', 'start_time', 'get_formatted_end_time', 'image_tag']
-    actions = ['mark_shows_active', 'mark_shows_inactive']
-    exclude = ['start_date_time', 'end_date_time', 'image_tag']
+    search_fields = ["title", "info"]
+    list_filter = [ShowFilter, "active"]
+    list_display = [
+        "title",
+        "date",
+        "start_time",
+        "get_formatted_end_time",
+        "image_tag",
+    ]
+    actions = ["mark_shows_active", "mark_shows_inactive"]
+    exclude = ["start_date_time", "end_date_time", "image_tag"]
 
     def mark_shows_active(self, request, queryset):
         queryset.update(active=True)
@@ -25,10 +31,10 @@ class ShowAdmin(ModelAdmin):
         """
         if obj is None or obj.end_date_time is None:
             return None
-        
+
         return TIMES[obj.end_date_time.hour]
 
-    get_formatted_end_time.short_description = 'End Time'
+    get_formatted_end_time.short_description = "End Time"
 
     def image_tag(self, obj):
         img_html = """
@@ -38,10 +44,12 @@ class ShowAdmin(ModelAdmin):
         """
         try:
             if obj is not None and obj.show_image:
-                return format_html(img_html.format(obj.show_image.url, obj.show_image.url))
+                return format_html(
+                    img_html.format(obj.show_image.url, obj.show_image.url)
+                )
             else:
-                return 'No image available'
+                return "No image available"
         except:
-            return 'No image available'
+            return "No image available"
 
-    image_tag.short_description = 'Image'
+    image_tag.short_description = "Image"

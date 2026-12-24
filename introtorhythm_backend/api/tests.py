@@ -12,7 +12,6 @@ from rest_framework.test import APIClient
 from content.models import About, MarqueeText
 from schedule.models import Show
 
-
 PACIFIC = pytz.timezone("America/Los_Angeles")
 
 
@@ -87,7 +86,9 @@ class ContentEndpointTests(TestCase):
             response = self.client.get(reverse("get_content"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["about"], {"info": "<p>About Intro to Rhythm</p>"})
+        self.assertEqual(
+            response.data["about"], {"info": "<p>About Intro to Rhythm</p>"}
+        )
 
         # The endpoint returns a single display-ready string for the marquee UI.
         marquee_text = response.data["marqueeText"]
@@ -118,7 +119,8 @@ class ContentEndpointTests(TestCase):
             response = self.client.get(reverse("get_content"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data,
+        self.assertEqual(
+            response.data,
             {
                 "marqueeText": " | ",
                 "about": None,

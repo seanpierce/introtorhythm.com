@@ -3,7 +3,11 @@ from .views.content import get_content
 from .views.schedule import cleanup_pre_recorded_shows, initiate_show
 
 urlpatterns = [
-    path('content/', get_content, name="get_content"),
-    path('schedule/initiate-show/', initiate_show, name='initiate_show'),
-    path("schedule/cleanup-pre-recorded-shows/", cleanup_pre_recorded_shows, name='cleanup_pre_recorded_shows')
+    path("content/", get_content, name="get_content"),
+    path("schedule/initiate-show/", initiate_show, name="initiate_show"),
+    path(
+        "schedule/cleanup-pre-recorded-shows/",
+        cleanup_pre_recorded_shows,
+        name="cleanup_pre_recorded_shows",
+    ),
 ]

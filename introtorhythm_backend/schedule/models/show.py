@@ -9,13 +9,14 @@ from django.dispatch import receiver
 
 from schedule.helpers import TIMES, DURATION
 
+uploads = FileSystemStorage(location=settings.BASE_DIR)
 
-uploads = FileSystemStorage(location=settings.BASE_DIR) 
 
 class Show(models.Model):
     """
     Django model for the shows.show ORM/ data table.
     """
+
     id = models.AutoField(primary_key=True)
     created_at = models.DateTimeField(auto_now=True)
     title = models.CharField(max_length=255)
@@ -26,13 +27,29 @@ class Show(models.Model):
     start_date_time = models.DateTimeField(null=True)
     end_date_time = models.DateTimeField(null=True)
     active = models.BooleanField(default=True)
-    show_image = models.ImageField(upload_to='shows/images/', max_length=500, blank=True, help_text='The show\'s image that will be displayed on the site while the show is live.')
-    show_flyer = models.ImageField(upload_to='shows/images/', max_length=500, blank=True, help_text='The show\'s flyer that will be used on the schedule page and for social media.')
-    pre_recorded_show = models.FileField(upload_to='uploads/scheduler/', storage=uploads, max_length=500, blank=True, help_text='Optional upload field for pre-recorded shows. Files MUST be in MP3 format.')
+    show_image = models.ImageField(
+        upload_to="shows/images/",
+        max_length=500,
+        blank=True,
+        help_text="The show's image that will be displayed on the site while the show is live.",
+    )
+    show_flyer = models.ImageField(
+        upload_to="shows/images/",
+        max_length=500,
+        blank=True,
+        help_text="The show's flyer that will be used on the schedule page and for social media.",
+    )
+    pre_recorded_show = models.FileField(
+        upload_to="uploads/scheduler/",
+        storage=uploads,
+        max_length=500,
+        blank=True,
+        help_text="Optional upload field for pre-recorded shows. Files MUST be in MP3 format.",
+    )
 
     class Meta:
-        ordering = ['date', 'start_time']
-        unique_together = ['date', 'start_time']
+        ordering = ["date", "start_time"]
+        unique_together = ["date", "start_time"]
 
     @property
     def happening_now(self):
@@ -72,7 +89,7 @@ def set_end_date_time(instance):
         year=instance.date.year,
         month=instance.date.month,
         day=instance.date.day,
-        hour=instance.start_time
+        hour=instance.start_time,
     )
 
     # make aware in local TZ

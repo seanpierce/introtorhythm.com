@@ -4,9 +4,9 @@ from django.utils.encoding import force_str
 
 
 class ShowFilter(admin.SimpleListFilter):
-    title = 'Upcoming'
-    parameter_name = 'upcoming'
-    default_value= 'Upcoming'
+    title = "Upcoming"
+    parameter_name = "upcoming"
+    default_value = "Upcoming"
 
     def lookups(self, request, model_admin):
         """
@@ -17,8 +17,8 @@ class ShowFilter(admin.SimpleListFilter):
         in the right sidebar.
         """
         return (
-            ('Upcoming', 'Upcoming'),
-            ('Past', 'Past'),
+            ("Upcoming", "Upcoming"),
+            ("Past", "Past"),
         )
 
     def queryset(self, request, queryset):
@@ -32,17 +32,15 @@ class ShowFilter(admin.SimpleListFilter):
         # to decide how to filter the queryset.
 
         if self.value() == None:
-            self.used_parameters[self.parameter_name] = 'Upcoming'
+            self.used_parameters[self.parameter_name] = "Upcoming"
 
-        if self.value() == 'Upcoming':
-            return queryset.filter(
-                date__gte = datetime.date.today()
+        if self.value() == "Upcoming":
+            return queryset.filter(date__gte=datetime.date.today())
+
+        if self.value() == "Past":
+            return queryset.filter(date__lte=datetime.date.today()).order_by(
+                "-date", "-end_date_time"
             )
-
-        if self.value() == 'Past':
-            return queryset.filter(
-                date__lte = datetime.date.today()
-            ).order_by('-date', '-end_date_time')
 
     def choices(self, changelist):
         """
@@ -50,12 +48,14 @@ class ShowFilter(admin.SimpleListFilter):
         """
 
         yield {
-            'selected': self.value() is None,
-            'query_string': changelist.get_query_string({}, [self.parameter_name]),
+            "selected": self.value() is None,
+            "query_string": changelist.get_query_string({}, [self.parameter_name]),
         }
         for lookup, title in self.lookup_choices:
             yield {
-                'selected': self.value() == force_str(lookup),
-                'query_string': changelist.get_query_string({self.parameter_name: lookup}, []),
-                'display': title,
+                "selected": self.value() == force_str(lookup),
+                "query_string": changelist.get_query_string(
+                    {self.parameter_name: lookup}, []
+                ),
+                "display": title,
             }

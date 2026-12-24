@@ -1,4 +1,3 @@
-
 """
 Utilities for managing scheduled playback and retention of
 pre-recorded radio shows.
@@ -26,7 +25,6 @@ from django.conf import settings
 from django.utils import timezone
 
 from schedule.models import Show
-
 
 SCHEDULER_DIR = Path(settings.EZSTREAM_SCHEDULER_DIR)
 CONFIG_PATH = SCHEDULER_DIR / "scheduler.xml"
@@ -176,10 +174,7 @@ def pid_matches_scheduler_process(pid: int) -> bool:
 
         config_index = arguments.index("-c") + 1
 
-        return (
-            arguments[config_index] == str(CONFIG_PATH)
-            and os.getpgid(pid) == pid
-        )
+        return arguments[config_index] == str(CONFIG_PATH) and os.getpgid(pid) == pid
 
     except (OSError, ValueError, IndexError):
         return False
@@ -239,9 +234,7 @@ def stop_existing_scheduler_ezstream():
 
         while pid_matches_scheduler_process(pid):
             if time.monotonic() >= deadline:
-                raise RuntimeError(
-                    "Unable to stop the existing scheduler process."
-                )
+                raise RuntimeError("Unable to stop the existing scheduler process.")
 
             time.sleep(0.1)
 
@@ -321,9 +314,7 @@ def scheduler_is_already_playing(audio_path: str) -> bool:
     try:
         tree = ET.parse(CONFIG_PATH)
 
-        configured_audio_path = tree.findtext(
-            "./intakes/intake/filename"
-        )
+        configured_audio_path = tree.findtext("./intakes/intake/filename")
 
     except (ET.ParseError, OSError):
         return False
@@ -365,9 +356,7 @@ def run_pre_recorded_show_scheduler():
                 "message": f"Show '{show}' has no pre-recorded audio.",
             }
 
-        audio_path = str(
-            Path(show.pre_recorded_show.path).resolve()
-        )
+        audio_path = str(Path(show.pre_recorded_show.path).resolve())
 
         if not Path(audio_path).is_file():
             return {
@@ -375,9 +364,7 @@ def run_pre_recorded_show_scheduler():
                 "message": f"Audio file does not exist: {audio_path}",
             }
 
-        file_name = os.path.basename(
-            show.pre_recorded_show.name
-        )
+        file_name = os.path.basename(show.pre_recorded_show.name)
 
         if scheduler_is_already_playing(audio_path):
             return {
@@ -425,16 +412,12 @@ def cleanup_old_pre_recorded_shows():
         old_shows = Show.objects.filter(
             pre_recorded_show__isnull=False,
             start_date_time__lt=cutoff,
-        ).exclude(
-            pre_recorded_show=""
-        )
+        ).exclude(pre_recorded_show="")
 
         for show in old_shows:
             file_name = show.pre_recorded_show.name
 
-            audio_path = str(
-                Path(show.pre_recorded_show.path).resolve()
-            )
+            audio_path = str(Path(show.pre_recorded_show.path).resolve())
 
             if scheduler_is_already_playing(audio_path):
                 continue
@@ -443,10 +426,12 @@ def cleanup_old_pre_recorded_shows():
             show.pre_recorded_show = None
             show.save(update_fields=["pre_recorded_show"])
 
-            deleted.append({
-                "show_id": show.id,
-                "file": file_name,
-            })
+            deleted.append(
+                {
+                    "show_id": show.id,
+                    "file": file_name,
+                }
+            )
 
     return {
         "deleted_count": len(deleted),
